@@ -2,6 +2,21 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的书写思路，版本号采用 SemVer。
 
+## [0.3.4] - 2026-12-27
+
+### Fixed
+
+- **系统托盘里看不到 GVFG 图标**：根因是 Windows 的权限隔离（UIPI）。实测任务栏进程的完整性级别是 `0x2000`（管理员权限），正常启动的 GVFG 是 `0x1000`（普通权限），从低完整性级别向高完整性级别的 `Shell_TrayWnd` 发送 `Shell_NotifyIcon` 会被系统拦截；`NotifyIcon.Visible` 仍会显示 `true`，但图标从未加入系统托盘。
+- 新增 `ProcessIntegrity`：读取当前进程与 `Shell_TrayWnd` 所属进程的完整性级别。启动时把两个级别（以及是否带 `--elevated-restart`）写入 `gvfg.log`。
+- 只有当「任务栏权限高于 GVFG」且主窗口已加载时，才在启动后弹出一次说明：点「是」则以管理员权限（UAC）重新启动 GVFG，旧实例关闭并由新实例接管单实例互斥体，托盘图标和右键「退出 GVFG」即可使用；点「否」则继续普通运行，但没有托盘图标。UAC 被取消时给出提示并继续当前会话。
+- `--elevated-restart` 的启动会等待旧实例释放单实例互斥体最多 10 秒；普通重复启动仍是立即唤回原窗口并退出新进程。
+
+### Verified
+
+- 27 项单元测试、85 项真实窗口 UI/自动化检查继续通过；权限诊断实测本机 `current=0x1000, shellTray=0x2000`，确认了 `Shell_NotifyIcon` 失败（`NIM_ADD=False`）的原因。
+- 真实多进程测试（带提示抑制环境变量）继续通过：关闭到托盘后多次启动仍只有一个 GVFG 进程、原窗口恢复。
+- **未在自动化中实际批准 UAC**，因此「管理员重启 → 托盘图标出现 → 右键退出」这一整条人工链路需要实测；如果确认提示后仍看不到图标，请把 `gvfg.log` 中 `Process integrity` 一行发我。
+
 ## [0.3.3] - 2026-12-27
 
 ### Fixed

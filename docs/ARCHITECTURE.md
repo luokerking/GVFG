@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.3.3 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.3.4 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -178,6 +178,7 @@ stateDiagram-v2
 - **窗口**：无边框 `WindowChrome`（自绘标题栏/窗口按钮）+ DWM 暗色/圆角属性；`WindowStyle=None`、`ResizeMode=CanResize`。
 - **单实例**：`App.OnStartup` 在创建 `MainViewModel` 之前用 `Local\\GVFG.SingleInstance.v1` 命名 `Mutex` 判断主实例；主实例创建 `Local\\GVFG.Activate.v1` 自动重置事件并在窗口显示后启动后台监听线程。后续启动的副本不创建窗口/引擎，调用 `AllowSetForegroundWindow`、给事件发信号后立即退出（退出码 0）。主实例收到信号后通过 Dispatcher 调用 `MainWindow.ShowFromExternalActivation()`：恢复显示（含隐藏到托盘/最小化的情况）、置前并 `SetForegroundWindow`。`App.OnExit` 释放互斥体与事件。该机制按 Windows 会话隔离（`Local\\`），不阻止其他用户会话各自的实例。
 - **托盘**：`TrayIconService` 使用 WinForms `NotifyIcon`，图标优先从内嵌资源 `Assets/gvfg.ico` 加载；上下文菜单含「显示 GVFG」「开始广播/停止广播」「切换下一种音色」「退出 GVFG」。关闭窗口默认隐藏到托盘；右键「退出 GVFG」设置 `_allowClose` 后关闭主窗口，由 `OnExit` 释放引擎、热键和托盘。托盘创建失败/成功会写入 `gvfg.log`；UI QA 通过反射核对 `NotifyIcon.Visible` 与菜单项。
+- **托盘权限隔离（v0.3.4）**：`ProcessIntegrity` 比较当前进程与 `Shell_TrayWnd` 所属进程的完整性级别。Windows 会静默拦截低完整性进程发给高完整性任务栏的 `Shell_NotifyIcon`（测试方法：`NIM_MODIFY` 返回 false、`Shell_NotifyIconGetRect` 返回 E_FAIL），WinForms `NotifyIcon.Visible` 此时仍为 true，不能作为成功判据。若任务栏权限更高，主窗口 `Loaded` 时询问是否以管理员身份重启（`Verb=runas`，参数 `--elevated-restart`）；新进程在 `TryBecomePrimaryInstance` 中等待旧实例释放互斥体最多 10 秒。点「否」继续普通权限，但不会有托盘图标。测试可用 `GVFG_DISABLE_TRAY_ELEVATION_PROMPT=1` 或非 `GVFG.exe` 进程名抑制弹窗。
 - **界面结构**：
   - `MainWindow.xaml`：侧栏、标题栏、五个叠加页面（`CurrentPageKey` + `PageVisibility` 转换器切换）、Toast、隐私标记。侧栏只绑定 `SidebarNavItems`（开始 / 变声工坊 / 设置）；`NavItems` 还包含可从首页按钮进入的「高级调音」与「使用指南」。
   - 视图：`HomeView`（默认的「开始」一键开播首页，单一主按钮与两个来源开关）、`DashboardView`（高级调音，保留全部细调能力）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。

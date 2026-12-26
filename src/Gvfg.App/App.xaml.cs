@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using Gvfg.App.Infrastructure;
+using Gvfg.App.Services;
 using Gvfg.App.ViewModels;
 
 namespace Gvfg.App;
@@ -26,8 +27,13 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         AppLog.Info("GVFG starting.");
+        bool elevatedRestart = e.Args.Any(argument =>
+            string.Equals(argument, "--elevated-restart", StringComparison.OrdinalIgnoreCase));
+        AppLog.Info(
+            $"Process integrity: current=0x{ProcessIntegrity.CurrentIntegrityRid:X}, " +
+            $"shellTray=0x{ProcessIntegrity.ShellTrayIntegrityRid:X}, elevatedRestart={elevatedRestart}.");
 
-        if (!TryBecomePrimaryInstance())
+        if (!TryBecomePrimaryInstance(elevatedRestart))
         {
             AppLog.Info("Another GVFG instance is already running; asked it to show its window.");
             Shutdown(0);
@@ -83,14 +89,15 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private bool TryBecomePrimaryInstance()
+    private bool TryBecomePrimaryInstance(bool waitForPreviousInstance)
     {
         try
         {
             _singleInstanceMutex = new Mutex(initiallyOwned: false, SingleInstanceMutexName);
             try
             {
-                _ownsSingleInstanceMutex = _singleInstanceMutex.WaitOne(0);
+                // An elevated replacement starts before the old instance has finished exiting.
+                _ownsSingleInstanceMutex = _singleInstanceMutex.WaitOne(waitForPreviousInstance ? 10000 : 0);
             }
             catch (AbandonedMutexException)
             {

@@ -6,7 +6,7 @@
 
 - [ ] `.\build.cmd -Configuration Release` 零警告、零错误
 - [ ] 27 项测试全部通过（`Tests: 27, passed: 27, failed: 0`）
-- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe` + 5 个原生 DLL、`dist/GVFG-v0.3.3-win-x64.zip` 和 `.sha256`
+- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe` + 5 个原生 DLL、`dist/GVFG-v0.3.4-win-x64.zip` 和 `.sha256`
 - [ ] 在干净的 Windows 10/11 x64 机器或 VM 上，未安装 .NET 10 也能启动发布的 `GVFG.exe`
 - [ ] 发布包只包含预期文件（`GVFG.exe`、5 个原生 DLL、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`QUICKSTART.txt`），无 `.pdb`、测试数据、`Data` 目录或本机路径
 - [ ] 在默认 `%TEMP%` **不可写**的受限会话中，直接双击解压后的 `GVFG.exe` 仍能显示主窗口（不再解压到临时目录）；正常桌面会话另测一次
@@ -24,6 +24,7 @@
 - [ ] **在已显示的窗口内**实际点击深浅主题（不是只重新启动），所有页面/按钮立即换色；切换主题并往返高级调音后，按钮文字仍清晰可见
 - [ ] 缺声卡时点「下载免费版（官方）」：GVFG 自己下载官方 zip、解压并弹出 VB-CABLE 官方 x64 安装程序（UAC）；不会打开 Edge，下载失败会显示错误与浏览器回退
 - [ ] 关闭窗口到托盘后再次双击 `GVFG.exe`：只保留一个 GVFG 进程，原窗口恢复；不重新初始化正在运行的音频；系统托盘（含 `^` 溢出区）可见 GVFG 图标，右键「退出 GVFG」后进程消失
+- [ ] 在任务栏权限高于 GVFG 的会话（如本机任务栏 `0x2000`、GVFG `0x1000`）启动：出现以管理员身份重启提示；同意 UAC 后托盘图标出现并可使用右键退出；拒绝/取消 UAC 后当前窗口继续运行
 - [ ] 已配置虚拟声卡时，调音台显示「已就绪」、CABLE Output 提示与完整的信号链
 - [ ] 「捕获范围」的「整台播放设备 / 指定应用 · 推荐」可切换；应用模式下应用下拉框、刷新按钮、说明文字与来源信号链标题正确变化
 - [ ] 没有选择应用时启动按钮禁用并显示提示；应用列表为空时刷新给出可读提示

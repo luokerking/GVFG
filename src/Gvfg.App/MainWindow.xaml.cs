@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     private GlobalHotkeyService? _hotkeys;
     private TrayIconService? _tray;
     private bool _allowClose;
+    private bool _elevationPromptHandled;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -24,6 +26,7 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         SourceInitialized += OnSourceInitialized;
         StateChanged += OnWindowStateChanged;
+        Loaded += OnWindowLoaded;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
     }
@@ -59,6 +62,73 @@ public partial class MainWindow : Window
             System.Diagnostics.Debug.WriteLine("Tray setup failed: " + exception);
             AppLog.Error("Tray setup failed.", exception);
         }
+    }
+
+    private void OnWindowLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (_elevationPromptHandled)
+        {
+            return;
+        }
+
+        _elevationPromptHandled = true;
+        if (!ReferenceEquals(Application.Current?.MainWindow, this))
+        {
+            return;
+        }
+
+        string? processPath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(processPath) ||
+            !string.Equals(System.IO.Path.GetFileName(processPath), "GVFG.exe", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Environment.GetEnvironmentVariable("GVFG_DISABLE_TRAY_ELEVATION_PROMPT"), "1", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (!ProcessIntegrity.IsShellTrayHigherThanCurrent())
+        {
+            return;
+        }
+
+        AppLog.Info(
+            $"Tray icon permission mismatch: current=0x{ProcessIntegrity.CurrentIntegrityRid:X}, " +
+            $"shellTray=0x{ProcessIntegrity.ShellTrayIntegrityRid:X}. Offering an elevated restart.");
+        MessageBoxResult answer = MessageBox.Show(
+            "Windows 任务栏当前以管理员权限运行，而 GVFG 以普通权限运行，系统会拦截 GVFG 的托盘图标。\n\n" +
+            "是否以管理员身份重新启动 GVFG？重新启动后，托盘图标会显示，并可用右键「退出 GVFG」完全结束进程；正在进行的广播会重新建立。\n\n" +
+            "选择「否」会保持当前窗口运行，但系统托盘里不会显示 GVFG 图标。",
+            "GVFG · 显示托盘图标",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information,
+            MessageBoxResult.Yes);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(processPath)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                Arguments = "--elevated-restart",
+            });
+        }
+        catch (Win32Exception exception)
+        {
+            AppLog.Error("Elevated restart was cancelled or failed.", exception);
+            MessageBox.Show(
+                "没有获得管理员权限，GVFG 将继续以当前权限运行。\n\n" +
+                "之后可以退出 GVFG，再右键 GVFG.exe →「以管理员身份运行」。",
+                "GVFG",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        _allowClose = true;
+        Close();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
