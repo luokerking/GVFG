@@ -6,7 +6,7 @@
   <p>
     <img alt="Platform: Windows 10/11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-3D7EFF?style=flat-square" />
     <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4EE2A5?style=flat-square" />
-    <img alt="Version: 0.3.1" src="https://img.shields.io/badge/version-0.3.1-8A6CFF?style=flat-square" />
+    <img alt="Version: 0.3.2" src="https://img.shields.io/badge/version-0.3.2-8A6CFF?style=flat-square" />
     <img alt="Local only" src="https://img.shields.io/badge/audio-local%20only-44D9EB?style=flat-square" />
   </p>
 </div>
@@ -28,7 +28,7 @@
 
 它不需要登录账号、没有频道、不经过云端，也不会拦截或修改游戏的语音流量。
 
-> 当前版本是 **v0.3.1**。它依赖已经安装在系统里的虚拟声卡（推荐免费 VB-CABLE 标准版）；首次装好 VB-CABLE 后，GVFG 会自动识别并选好设备与应用，首页只需点一下「开始」。v0.2 的「指定应用」捕获只录音乐或浏览器、不录游戏，直接从源头避免回声。自研虚拟声卡驱动仍在路线图中，见 [ROADMAP.md](ROADMAP.md)。
+> 当前版本是 **v0.3.2**。它依赖已经安装在系统里的虚拟声卡（推荐免费 VB-CABLE 标准版）；首次装好 VB-CABLE 后，GVFG 会自动识别并选好设备与应用，首页只需点一下「开始」。v0.2 的「指定应用」捕获只录音乐或浏览器、不录游戏，直接从源头避免回声。自研虚拟声卡驱动仍在路线图中，见 [ROADMAP.md](ROADMAP.md)。
 
 ## 功能
 
@@ -49,7 +49,7 @@
 
 ### 1. 准备虚拟声卡（只需一次）
 
-Windows 不允许普通程序凭空创建麦克风，所以先安装一块虚拟声卡。[VB-CABLE 标准版](https://vb-audio.com/Cable/) 是 Donationware：**个人使用免费，捐赠自愿**（公司 / 专业用途需按官方许可购买）。首页的「下载免费版（官方）」按钮会直接打开官方标准版安装包，不需要购买 A+B 等扩展套餐。安装后会出现两个端点：
+Windows 不允许普通程序凭空创建麦克风，所以先安装一块虚拟声卡。[VB-CABLE 标准版](https://vb-audio.com/Cable/) 是 Donationware：**个人使用免费，捐赠自愿**（公司 / 专业用途需按官方许可购买）。首页的「下载免费版（官方）」按钮由 GVFG 直接从 vb-audio.com 下载标准版、解压并打开官方安装程序（不会再经过 Edge，也不需要购买 A+B 等扩展套餐）。安装后会出现两个端点：
 
 - `CABLE Input (VB-Audio Virtual Cable)`：播放端，**GVFG 往这里写**；
 - `CABLE Output (VB-Audio Virtual Cable)`：录音端，**游戏从这里读**。
@@ -58,9 +58,9 @@ Windows 不允许普通程序凭空创建麦克风，所以先安装一块虚拟
 
 ### 2. 在 GVFG 里启动广播
 
-1. 下载并解压 `GVFG-v0.3.1-win-x64.zip`。解压后请保留整个文件夹，双击其中的 `GVFG.exe`（它需要和同目录的 5 个原生 DLL 放在一起）；无需另装 .NET。
+1. 下载并解压 `GVFG-v0.3.2-win-x64.zip`。解压后请保留整个文件夹，双击其中的 `GVFG.exe`（它需要和同目录的 5 个原生 DLL 放在一起）；无需另装 .NET。
    > 请认准发布包解压出的文件夹，或 `dist/GVFG/`（约 150 MB）。`src/**/bin`、`obj` 下的同名文件只有约 200 KB，是给开发工具使用的中间产物，需要本机预装 .NET 10 桌面运行时，不能当成发布版直接运行。
-2. 如果还没装虚拟声卡，首页只显示 **下载免费版（官方）**。运行官方标准版安装包（会弹一次管理员确认）后回到 GVFG，它会自动发现 `CABLE Input` 并完成全部设备选择，无需重启或手动刷新。
+2. 如果还没装虚拟声卡，首页只显示 **下载免费版（官方）**。GVFG 会从官方下载标准版、解压并打开官方安装程序（会弹一次管理员确认）；安装完成后回到 GVFG，它会自动发现 `CABLE Input` 并完成全部设备选择，无需重启或手动刷新。
 3. 在音乐或浏览器里播放声音。GVFG 首次启动会自动选中正在播放的应用、打开电脑声音，并选用系统默认麦克风。
 4. 点首页的大按钮 **开始**。想换应用、调音量或换声线，再点右下角的「高级调音」或「全部音色与微调」；日常使用不需要进去。
 

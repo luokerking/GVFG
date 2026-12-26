@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <Authors>GVFG Contributors</Authors>
     <Product>GVFG — Get Voice For Game</Product>
     <Copyright>Copyright (c) GVFG Contributors</Copyright>

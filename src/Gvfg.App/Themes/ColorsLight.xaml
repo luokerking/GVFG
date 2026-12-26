@@ -74,10 +74,6 @@
   </RadialGradientBrush>
   <SolidColorBrush x:Key="SelectedSoftTextBrush" Color="#1F4BB5" />
 
-  <FontFamily x:Key="UiFont">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
-  <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Microsoft YaHei UI, Segoe UI</FontFamily>
-  <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
-  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
   <SolidColorBrush x:Key="Literal0A0F1CBrush" Color="#0A0F1C" />
   <SolidColorBrush x:Key="Literal0D1422Brush" Color="#F4F6FA" />
   <SolidColorBrush x:Key="Literal0E1C22Brush" Color="#EEF7F8" />

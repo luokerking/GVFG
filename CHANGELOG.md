@@ -2,6 +2,20 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的书写思路，版本号采用 SemVer。
 
+## [0.3.2] - 2026-12-26
+
+### Fixed
+
+- **运行时切换浅色模式不生效**：v0.3.1 把颜色字典嵌套在 `Controls.xaml` 内，运行时替换只刷新了部分 DynamicResource，真实窗口仍保持深色。现在 `Colors.xaml` 与 `Controls.xaml` 都作为 `Application.Resources` 的顶层合并字典，`ThemeService` 通过 Remove + Insert 替换颜色字典，触发 WPF 的资源失效通知；已在真实显示的窗口里验证标题/背景/按钮同步变为浅色，并可切回深色。
+- **切换/返回后按钮变白、文字看不见**：这是上面同一根因（部分资源取到新字典、部分仍是旧值）。修正主题失效后，高级调音往返、主题切换后再返回首页，按钮与选中项保持正常对比度。
+- **点「下载免费版（官方）」弹出 Edge 提权实例提示**：不再调用默认浏览器打开 URL。`VbCableDownloadService` 现在由 GVFG 用 `HttpClient` 下载官方标准版 zip 到设置目录的 `downloads` 子目录，解压后通过 `Verb="runas"` 启动 `VBCABLE_Setup_x64.exe`；UAC 只弹一次，安装完成后自动检测恢复。下载失败会显示下载错误以及「改用浏览器打开官网下载」回退按钮。
+
+### Verified
+
+- 27 项测试、81 项真实窗口 UI QA 全部通过；UI QA 额外在**实际显示的窗口**中切换主题并截屏检查浅色页面，DOM（WPF）标题前景色由 `#F2F4F7` 更新为 `#18202F`。
+- 用官方 `VBCABLE_Driver_Pack46.zip` 验证了包内文件与解压步骤，`VBCABLE_Setup_x64.exe` 存在；`GVFG_SKIP_INSTALLER_LAUNCH=1` 可用于测试跳过 UAC 启动。
+- 未在自动化环境中端到端验证在线下载与 UAC 安装（开发沙箱的 Schannel 无法建立外网 TLS 连接；同一 URL 的官方包已单独下载验证结构）。正常桌面环境仍需实测本轮下载按钮。
+
 ## [0.3.1] - 2026-12-26
 
 ### Added

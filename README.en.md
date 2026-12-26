@@ -14,7 +14,7 @@ FPS in-game voice chat normally accepts only a recording device, while apps like
 
 There are no accounts, channels, cloud services, or network audio uploads. Everything runs locally.
 
-> **Status:** v0.3.1 adds a one-click home screen, automatic setup and a persisted light theme. It still requires installing the free standard VB-CABLE once (donationware for personal use, not bundled); GVFG detects it automatically, picks the app that is playing, and is ready for the **Start** button without a setup wizard. Per-application process-tree capture needs Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
+> **Status:** v0.3.2 adds a one-click home screen, automatic setup, a working runtime light theme and an in-app VB-CABLE downloader/installer launcher. It still requires installing the free standard VB-CABLE once (donationware for personal use, not bundled); GVFG detects it automatically, picks the app that is playing, and is ready for the **Start** button without a setup wizard. Per-application process-tree capture needs Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
 
 ## Features
 
@@ -31,7 +31,7 @@ There are no accounts, channels, cloud services, or network audio uploads. Every
 
 ## Quick start
 
-1. On the GVFG home screen, press **Download free official version** if no virtual cable is installed yet. It opens the free standard VB-CABLE package (donationware; free for personal use, donation optional). Run the official installer once (it asks for administrator confirmation); GVFG notices the new `CABLE Input` automatically and finishes setup by itself.
+1. On the GVFG home screen, press **Download free official version** if no virtual cable is installed yet. GVFG downloads the free standard VB-CABLE package itself (no browser involved), extracts it and launches the official installer (donationware; free for personal use, donation optional). Confirm elevation once; GVFG notices the new `CABLE Input` automatically and finishes setup by itself.
 2. Download the portable x64 zip from Releases, extract the **whole folder**, then run `GVFG.exe`. Keep the five native DLLs that ship beside it in the same folder; the folder needs no .NET install and does not unpack to `%TEMP%` at startup.
 3. Play something in a music app or browser. On first run GVFG selects the playing application, enables its audio, and uses the default microphone.
 4. Press **Start**. To change apps, levels, or voice presets, open **Advanced mixing**; daily use needs nothing else.

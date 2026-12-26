@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.3.1 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.3.2 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -181,7 +181,8 @@ stateDiagram-v2
   - 视图：`HomeView`（默认的「开始」一键开播首页，单一主按钮与两个来源开关）、`DashboardView`（高级调音，保留全部细调能力）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。
   - **首次启动自动配置**：`InitializeFromSettings` 在设置文件不存在且已有虚拟声卡时调用 `ApplyQuickDefaults`：选虚拟输出；若存在 `IsPlaying` 的应用，切到应用捕获、选中该应用并打开电脑声音；若只有运行中的应用，则预选应用但保持电脑声音关闭。已有设置不做任何自动改写。
   - **虚拟声卡热发现**：没有虚拟输出且未在广播时，`OnMeterTimerTick` 每约 2 秒（60 tick）调用 `PollForVirtualCable`，轻量枚举设备；发现虚拟声卡后刷新设备/应用并调用 `ApplyQuickDefaults`，弹出一次性提示，不要求用户重启或手动设置。HomeView 缺声卡状态只显示「下载免费版（官方）」（`OpenVbCableSiteCommand`，直接访问官方免费标准版下载包）与「已安装，刷新设备」。
-  - **主题**：`ThemeService` 在运行时替换 `Controls.xaml` 内的颜色字典（`Colors.xaml` 深色 / `ColorsLight.xaml` 浅色）。XAML 中的画刷引用使用 `DynamicResource`，因此切换不需要重启；模板里的字面色也被提升为 `Literal…Brush` 主题 token。主题保存在 `AppSettings.ThemeMode`，可由顶栏太阳 / 月亮按钮或设置页「浅色模式」开关修改。`DashboardView` 页头提供「← 返回首页」，调用 `NavigateCommand("home")`；首页导航项只在 `SidebarNavItems` 中，所以 `Navigate` 对 `home` 做了专门查找。
+  - **主题**：`App.xaml` 在顶层依次合并 `Themes/Colors.xaml` 与 `Themes/Controls.xaml`；`ThemeService` 在运行时替换顶层的颜色字典（`Colors.xaml` 深色 / `ColorsLight.xaml` 浅色），用 Remove + Insert 触发 WPF 资源失效通知。**不要把颜色字典再嵌套进 `Controls.xaml`**：那样只有部分动态资源会刷新，真实窗口切换浅色时会仍保持深色，还可能留下白色的选中/按钮外观。XAML 中的画刷引用均使用 `DynamicResource`；模板里的字面色被提升为 `Literal…Brush` 主题 token。字体 key 保留在 `Controls.xaml`。主题保存在 `AppSettings.ThemeMode`，由顶栏太阳 / 月亮或设置页「浅色模式」开关修改。`DashboardView` 页头「← 返回首页」调用 `NavigateCommand("home")`，`Navigate` 对只存在于 `SidebarNavItems` 的 `home` 做专门查找。
+  - **VB-CABLE 下载**：`VbCableDownloadService` 用 `HttpClient` 下载 `https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip` 到设置目录的 `downloads` 子目录，解压后以 `Verb="runas"` 启动 `VBCABLE_Setup_x64.exe`（UAC 由官方安装程序触发），不再调用默认浏览器，避免 Edge 已提权实例的弹窗。下载失败时显示错误并给出浏览器官网回退按钮；测试可用 `GVFG_SKIP_INSTALLER_LAUNCH=1` 跳过启动安装程序。
   - 样式：`Themes/Controls.xaml`；卡片、按钮、ComboBox、Slider、ToggleSwitch、SegmentRadio、ProgressBar 电平条、细滚动条均为自定义样式。
 
 ## 诊断、隐私与安全
@@ -209,7 +210,7 @@ v0.2.0 曾使用完全自解压单文件（`IncludeNativeLibrariesForSelfExtract
   - 20 / 30 / 60 ms 输出档位均能启动；
   - Process Loopback：只捕获选中测试音进程；第二个独立应用（880 Hz）同时播放时系统电平不增加；杀死目标进程后电平归零、引擎仍为 Running、另一个应用不受影响；
   - 不存在的输出设备/缺少应用时干净失败。
-- **开发期 UI QA**：在真实窗口内进行 74 项检查（首页默认进入与首次自动配置、侧栏精简、主按钮绑定、控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化，以及模拟「运行中安装虚拟声卡→自动发现→自动配置→可立即开播」）；在离屏渲染中检查新首页（1380×880、1380×720）、调音台、变声、指南、设置与首次启动页面，并检查 WPF 绑定警告为零。UI QA 与离屏渲染脚本位于开发者的本地工具目录（不提交）。
+- **开发期 UI QA**：在真实显示的窗口内进行 81 项检查（首页默认进入与首次自动配置、侧栏精简、主按钮绑定、控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化、**运行时深浅主题切换与恢复、主题持久化、返回首页**，以及模拟「运行中安装虚拟声卡→自动发现→自动配置→可立即开播」）；UI QA 会直接读取真实窗口元素的前景色并在切到浅色后截屏核对。离屏渲染覆盖新首页、调音台、变声、指南、设置与首次启动的深/浅色页面（1380×880、1380×720、1120 高），并检查 WPF 绑定警告为零。本地工具脚本不提交。
 
 ## 扩展指南
 

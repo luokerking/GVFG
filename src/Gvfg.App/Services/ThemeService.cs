@@ -3,8 +3,9 @@ using System.Windows;
 namespace Gvfg.App.Services;
 
 /// <summary>
-/// Swaps the color token dictionary inside the merged Controls dictionary. All brush
-/// consumers use DynamicResource, so the visible window updates without a restart.
+/// Swaps the theme color dictionary at Application.Resources level. It must be a top-level
+/// merged dictionary (not nested inside Controls.xaml): only then does WPF invalidate every
+/// DynamicResource in existing visual trees, including templates and triggers.
 /// </summary>
 public static class ThemeService
 {
@@ -27,17 +28,11 @@ public static class ThemeService
             return;
         }
 
-        ResourceDictionary? controls = application.Resources.MergedDictionaries.FirstOrDefault(dictionary =>
-            dictionary.Source?.OriginalString.EndsWith("Controls.xaml", StringComparison.OrdinalIgnoreCase) == true);
-        if (controls is null)
-        {
-            return;
-        }
-
+        var mergedDictionaries = application.Resources.MergedDictionaries;
         int existingIndex = -1;
-        for (int index = 0; index < controls.MergedDictionaries.Count; index++)
+        for (int index = 0; index < mergedDictionaries.Count; index++)
         {
-            string? source = controls.MergedDictionaries[index].Source?.OriginalString;
+            string? source = mergedDictionaries[index].Source?.OriginalString;
             if (source?.EndsWith("Colors.xaml", StringComparison.OrdinalIgnoreCase) == true ||
                 source?.EndsWith("ColorsLight.xaml", StringComparison.OrdinalIgnoreCase) == true)
             {
@@ -57,11 +52,14 @@ public static class ThemeService
 
         if (existingIndex >= 0)
         {
-            controls.MergedDictionaries[existingIndex] = colors;
+            // Remove + insert (rather than index replacement) so WPF raises the
+            // collection notifications that invalidate DynamicResource lookups.
+            mergedDictionaries.RemoveAt(existingIndex);
+            mergedDictionaries.Insert(existingIndex, colors);
         }
         else
         {
-            controls.MergedDictionaries.Insert(0, colors);
+            mergedDictionaries.Insert(0, colors);
         }
     }
 }

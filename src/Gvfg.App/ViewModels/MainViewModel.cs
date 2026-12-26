@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -15,6 +16,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private const double MaximumGainPercent = 150d;
     private const double MinimumGainPercent = 0d;
+    private const string VbCableHintDefault =
+        "VB-CABLE 标准版是 Donationware：个人使用免费，捐赠自愿，不是必须充值。下载后运行一次官方安装包（会弹管理员确认），装完这里会自动识别。";
     private static readonly string[] QuickPresetIds = ["original", "minion", "sweet", "uncle", "robot", "radio"];
 
     private readonly AudioEngine _engine;
@@ -74,6 +77,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private int _applicationWatchdogTicks;
     private uint? _applicationExitNotifiedFor;
     private int _setupPollTicks;
+    private bool _vbCableDownloadInProgress;
+    private string _vbCableDownloadHintText = VbCableHintDefault;
+    private bool _showBrowserDownloadFallback;
 
     public MainViewModel()
         : this(new AudioEngine(), new DeviceService(), new SettingsService())
@@ -129,6 +135,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshDevicesCommand = new RelayCommand(() => RefreshDevices(showToast: true));
         RefreshApplicationsCommand = new RelayCommand(() => RefreshApplications(showToast: true));
         OpenVbCableSiteCommand = new RelayCommand(OpenVbCableSite);
+        DownloadVbCableCommand = new AsyncRelayCommand(DownloadVbCableAsync);
         ThemeToggleCommand = new RelayCommand(() => IsLightTheme = !IsLightTheme);
         SetCaptureModeCommand = new RelayCommand(parameter => SetSystemCaptureMode(parameter as string));
         DismissSetupBannerCommand = new RelayCommand(DismissSetupBanner);
@@ -187,9 +194,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CycleShortcutLabel => GlobalHotkeyService.CycleShortcutLabel;
 
-    public string FooterVersionText => "v0.3.1 · MIT";
+    public string FooterVersionText => "v0.3.2 · MIT";
 
-    public string AppVersionText => "0.3.1";
+    public string AppVersionText => "0.3.2";
 
     public string SettingsLocationText => _settingsService.DirectoryPath;
 
@@ -202,6 +209,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand OpenVbCableSiteCommand { get; }
 
     public RelayCommand ThemeToggleCommand { get; }
+
+    public AsyncRelayCommand DownloadVbCableCommand { get; }
+
+    public string VbCableDownloadButtonText => _vbCableDownloadInProgress ? "正在下载…" : "下载免费版（官方）";
+
+    public string VbCableDownloadHintText => _vbCableDownloadHintText;
+
+    public bool ShowBrowserDownloadFallback => _showBrowserDownloadFallback;
 
     public bool IsLightTheme
     {
@@ -1121,6 +1136,89 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             AppLog.Error("Failed to open the VB-CABLE download page.", exception);
             ShowToast("打不开浏览器。请手动访问 vb-audio.com/Cable 下载标准版。", isError: true);
+        }
+    }
+
+    private async Task DownloadVbCableAsync()
+    {
+        if (_vbCableDownloadInProgress || _disposed)
+        {
+            return;
+        }
+
+        _vbCableDownloadInProgress = true;
+        SetBrowserDownloadFallback(false);
+        SetVbCableDownloadHint("正在从 vb-audio.com 下载官方标准版…");
+        try
+        {
+            string downloadRoot = Path.Combine(_settingsService.DirectoryPath, "downloads");
+            VbCableDownloadResult result = await VbCableDownloadService.DownloadAndExtractAsync(downloadRoot);
+            SetVbCableDownloadHint("下载完成，正在打开安装程序…");
+
+            if (Environment.GetEnvironmentVariable("GVFG_SKIP_INSTALLER_LAUNCH") != "1")
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(result.SetupPath)
+                    {
+                        WorkingDirectory = result.ExtractDirectory,
+                        UseShellExecute = true,
+                        Verb = "runas",
+                    });
+                }
+                catch (Win32Exception)
+                {
+                    OpenInExplorer(result.SetupPath);
+                    SetVbCableDownloadHint("已下载并解压。已打开所在文件夹，请手动运行 VBCABLE_Setup_x64.exe。");
+                    ShowToast("安装程序没有启动。已打开所在文件夹，请手动运行 VBCABLE_Setup_x64.exe。", isError: true);
+                    return;
+                }
+            }
+
+            SetVbCableDownloadHint("安装程序已打开。完成安装（可能需要重启）后回到 GVFG，它会自动识别声卡。");
+            ShowToast("已打开 VB-CABLE 安装程序。安装完成后 GVFG 会自动识别。");
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Failed to download or launch the official VB-CABLE package.", exception);
+            SetVbCableDownloadHint($"下载失败：{exception.Message} 请检查网络后重试。");
+            SetBrowserDownloadFallback(true);
+            ShowToast($"VB-CABLE 下载失败：{exception.Message} 请检查网络后重试。", isError: true);
+        }
+        finally
+        {
+            _vbCableDownloadInProgress = false;
+            OnPropertyChanged(nameof(VbCableDownloadButtonText));
+        }
+    }
+
+    private void SetVbCableDownloadHint(string text)
+    {
+        _vbCableDownloadHintText = text;
+        OnPropertyChanged(nameof(VbCableDownloadHintText));
+        OnPropertyChanged(nameof(VbCableDownloadButtonText));
+    }
+
+    private void SetBrowserDownloadFallback(bool value)
+    {
+        if (_showBrowserDownloadFallback == value)
+        {
+            return;
+        }
+
+        _showBrowserDownloadFallback = value;
+        OnPropertyChanged(nameof(ShowBrowserDownloadFallback));
+    }
+
+    private static void OpenInExplorer(string filePath)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"") { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Failed to open Explorer at the VB-CABLE installer.", exception);
         }
     }
 
