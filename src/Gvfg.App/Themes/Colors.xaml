@@ -79,6 +79,76 @@
     <GradientStop Color="#006B8CFF" Offset="1" />
   </RadialGradientBrush>
 
+  <!-- Promoted template colors so every surface follows the selected theme. -->
+  <SolidColorBrush x:Key="Literal0A0F1CBrush" Color="#0A0F1C" />
+  <SolidColorBrush x:Key="Literal0D1422Brush" Color="#0D1422" />
+  <SolidColorBrush x:Key="Literal0E1C22Brush" Color="#0E1C22" />
+  <SolidColorBrush x:Key="Literal0FFFFFFFBrush" Color="#0FFFFFFF" />
+  <SolidColorBrush x:Key="Literal101827Brush" Color="#101827" />
+  <SolidColorBrush x:Key="Literal111929Brush" Color="#111929" />
+  <SolidColorBrush x:Key="Literal12FFFFFFBrush" Color="#12FFFFFF" />
+  <SolidColorBrush x:Key="Literal13382FBrush" Color="#13382F" />
+  <SolidColorBrush x:Key="Literal14FFFFFFBrush" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="Literal151D2FBrush" Color="#151D2F" />
+  <SolidColorBrush x:Key="Literal152840Brush" Color="#152840" />
+  <SolidColorBrush x:Key="Literal152C40Brush" Color="#152C40" />
+  <SolidColorBrush x:Key="Literal171F35Brush" Color="#171F35" />
+  <SolidColorBrush x:Key="Literal18FFFFFFBrush" Color="#18FFFFFF" />
+  <SolidColorBrush x:Key="Literal19FFFFFFBrush" Color="#19FFFFFF" />
+  <SolidColorBrush x:Key="Literal1B2439Brush" Color="#1B2439" />
+  <SolidColorBrush x:Key="Literal1B2440Brush" Color="#1B2440" />
+  <SolidColorBrush x:Key="Literal1B263CBrush" Color="#1B263C" />
+  <SolidColorBrush x:Key="Literal1B2E4EBrush" Color="#1B2E4E" />
+  <SolidColorBrush x:Key="Literal1C1F40Brush" Color="#1C1F40" />
+  <SolidColorBrush x:Key="Literal1C4A55Brush" Color="#1C4A55" />
+  <SolidColorBrush x:Key="Literal1DFFFFFFBrush" Color="#1DFFFFFF" />
+  <SolidColorBrush x:Key="Literal1F2A44Brush" Color="#1F2A44" />
+  <SolidColorBrush x:Key="Literal20FFFFFFBrush" Color="#20FFFFFF" />
+  <SolidColorBrush x:Key="Literal21FFFFFFBrush" Color="#21FFFFFF" />
+  <SolidColorBrush x:Key="Literal231C33Brush" Color="#231C33" />
+  <SolidColorBrush x:Key="Literal232D45Brush" Color="#232D45" />
+  <SolidColorBrush x:Key="Literal24304ABrush" Color="#24304A" />
+  <SolidColorBrush x:Key="Literal24FFFFFFBrush" Color="#24FFFFFF" />
+  <SolidColorBrush x:Key="Literal29234DBrush" Color="#29234D" />
+  <SolidColorBrush x:Key="Literal29344DBrush" Color="#29344D" />
+  <SolidColorBrush x:Key="Literal294B73Brush" Color="#294B73" />
+  <SolidColorBrush x:Key="Literal2A2550Brush" Color="#2A2550" />
+  <SolidColorBrush x:Key="Literal2B2551Brush" Color="#2B2551" />
+  <SolidColorBrush x:Key="Literal2B3650Brush" Color="#2B3650" />
+  <SolidColorBrush x:Key="Literal2C214FBrush" Color="#2C214F" />
+  <SolidColorBrush x:Key="Literal2E3C59Brush" Color="#2E3C59" />
+  <SolidColorBrush x:Key="Literal30223CBrush" Color="#30223C" />
+  <SolidColorBrush x:Key="Literal30FFFFFFBrush" Color="#30FFFFFF" />
+  <SolidColorBrush x:Key="Literal334160Brush" Color="#334160" />
+  <SolidColorBrush x:Key="Literal3A2B57Brush" Color="#3A2B57" />
+  <SolidColorBrush x:Key="Literal3A4867Brush" Color="#3A4867" />
+  <SolidColorBrush x:Key="Literal3A4A6ABrush" Color="#3A4A6A" />
+  <SolidColorBrush x:Key="Literal3A5178Brush" Color="#3A5178" />
+  <SolidColorBrush x:Key="Literal444EE2A5Brush" Color="#444EE2A5" />
+  <SolidColorBrush x:Key="Literal453766Brush" Color="#453766" />
+  <SolidColorBrush x:Key="Literal45557EBrush" Color="#45557E" />
+  <SolidColorBrush x:Key="Literal455580Brush" Color="#455580" />
+  <SolidColorBrush x:Key="Literal4A5B88Brush" Color="#4A5B88" />
+  <SolidColorBrush x:Key="Literal50617FBrush" Color="#50617F" />
+  <SolidColorBrush x:Key="Literal554EE2A5Brush" Color="#554EE2A5" />
+  <SolidColorBrush x:Key="Literal55FFC867Brush" Color="#55FFC867" />
+  <SolidColorBrush x:Key="Literal884EE2A5Brush" Color="#884EE2A5" />
+  <SolidColorBrush x:Key="Literal8C101827Brush" Color="#8C101827" />
+  <SolidColorBrush x:Key="LiteralB21B1E24Brush" Color="#B21B1E24" />
+  <SolidColorBrush x:Key="LiteralB310192BBrush" Color="#B310192B" />
+  <SolidColorBrush x:Key="LiteralB3102827Brush" Color="#B3102827" />
+  <SolidColorBrush x:Key="LiteralB3FF7080Brush" Color="#B3FF7080" />
+  <SolidColorBrush x:Key="LiteralB5D9F6Brush" Color="#B5D9F6" />
+  <SolidColorBrush x:Key="LiteralB7A7FFBrush" Color="#B7A7FF" />
+  <SolidColorBrush x:Key="LiteralD4DCEFBrush" Color="#D4DCEF" />
+  <SolidColorBrush x:Key="LiteralE03B5ABrush" Color="#E03B5A" />
+  <SolidColorBrush x:Key="LiteralF21A2439Brush" Color="#F21A2439" />
+  <SolidColorBrush x:Key="LiteralF2351823Brush" Color="#F2351823" />
+  <SolidColorBrush x:Key="LiteralF3D7A1Brush" Color="#F3D7A1" />
+  <SolidColorBrush x:Key="LiteralF8FAFFBrush" Color="#F8FAFF" />
+
+  <SolidColorBrush x:Key="SelectedSoftTextBrush" Color="#F2F4F7" />
+
   <FontFamily x:Key="UiFont">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
   <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Microsoft YaHei UI, Segoe UI</FontFamily>
   <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>

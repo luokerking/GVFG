@@ -12,7 +12,7 @@
                    VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
         <Border Grid.Column="1"
-                Background="#18FFFFFF"
+                Background="{DynamicResource Literal18FFFFFFBrush}"
                 CornerRadius="99"
                 Padding="7,2"
                 Margin="8,0,0,0"
@@ -20,7 +20,7 @@
                 Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding Badge}"
                      FontSize="9.5"
-                     Foreground="{StaticResource TextSecondaryBrush}" />
+                     Foreground="{DynamicResource TextSecondaryBrush}" />
         </Border>
       </Grid>
     </DataTemplate>
@@ -50,7 +50,7 @@
       <StackPanel Grid.Column="0">
         <!-- One primary action -->
         <Border Style="{StaticResource CardStyle}"
-                Background="{StaticResource HeroBackgroundBrush}"
+                Background="{DynamicResource HeroBackgroundBrush}"
                 Padding="22,19">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
@@ -61,19 +61,19 @@
               <TextBlock Text="{Binding EngineStateLabel}"
                          FontSize="11.5"
                          FontWeight="SemiBold"
-                         Foreground="{StaticResource AccentCyanBrush}"
+                         Foreground="{DynamicResource AccentCyanBrush}"
                          Margin="8,0,0,0" />
             </StackPanel>
             <TextBlock Text="{Binding HomeHeadline}"
                        FontFamily="{StaticResource DisplayFont}"
                        FontSize="25"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
                        TextWrapping="Wrap"
                        Margin="0,10,0,0" />
             <TextBlock Text="{Binding HomeSubline}"
                        Style="{StaticResource BodyStyle}"
-                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
                        TextWrapping="Wrap"
                        LineHeight="21"
                        Margin="0,7,0,0" />
@@ -82,7 +82,7 @@
                         Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVis}}">
               <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource PrimaryButtonStyle}"
-                        Content="打开官方下载"
+                        Content="下载免费版（官方）"
                         Command="{Binding OpenVbCableSiteCommand}"
                         Padding="20,12" />
                 <Button Style="{StaticResource SecondaryButtonStyle}"
@@ -90,7 +90,7 @@
                         Command="{Binding RefreshDevicesCommand}"
                         Margin="10,0,0,0" />
               </StackPanel>
-              <TextBlock Text="需要运行一次官方安装包（会弹管理员确认）。装完这里会自动识别，不用再配置。"
+              <TextBlock Text="VB-CABLE 标准版是 Donationware：个人使用免费，捐赠自愿，不是必须充值。运行一次官方安装包（会弹管理员确认），装完这里会自动识别。"
                          Style="{StaticResource CaptionStyle}"
                          TextWrapping="Wrap"
                          Margin="0,10,0,0" />
@@ -208,12 +208,12 @@
                        Visibility="{Binding IsDeviceCaptureMode, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="还没有选应用。请先播放声音，再点刷新。"
                        Style="{StaticResource CaptionStyle}"
-                       Foreground="{StaticResource WarningBrush}"
+                       Foreground="{DynamicResource WarningBrush}"
                        Margin="0,4,0,0"
                        Visibility="{Binding ShowApplicationMissingHint, Converter={StaticResource BoolToVis}}" />
 
             <Border Height="1"
-                    Background="{StaticResource StrokeSoftBrush}"
+                    Background="{DynamicResource StrokeSoftBrush}"
                     Margin="0,12,0,12" />
 
             <Grid>
@@ -280,7 +280,7 @@
                            FontFamily="{StaticResource DisplayFont}"
                            FontSize="20"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
               </Border>
@@ -290,7 +290,7 @@
                 <TextBlock Text="{Binding SelectedPresetName}"
                            FontSize="17"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock Text="{Binding SelectedPresetTagline}"
                            Style="{StaticResource CaptionStyle}"
                            Margin="0,3,0,0"
@@ -340,7 +340,7 @@
                 <TextBlock Text="{Binding SourceChainTitle}"
                            FontSize="12"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Right" />
               </Grid>
               <Grid Margin="0,0,0,7">
@@ -348,7 +348,7 @@
                 <TextBlock Text="{Binding VoiceChainName}"
                            FontSize="12"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Right" />
               </Grid>
               <Grid>
@@ -356,7 +356,7 @@
                 <TextBlock Text="{Binding CaptureHintText}"
                            FontSize="12"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource AccentCyanBrush}"
+                           Foreground="{DynamicResource AccentCyanBrush}"
                            HorizontalAlignment="Right"
                            TextTrimming="CharacterEllipsis"
                            MaxWidth="220" />

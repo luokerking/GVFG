@@ -23,15 +23,15 @@
                 Margin="18,0,0,4"
                 Padding="12,7">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="8" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentPinkBrush}" VerticalAlignment="Center" />
-            <TextBlock Text=" 种内置音色 · 可继续微调" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="3,0,0,0" />
+            <TextBlock Text="8" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentPinkBrush}" VerticalAlignment="Center" />
+            <TextBlock Text=" 种内置音色 · 可继续微调" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="3,0,0,0" />
           </StackPanel>
         </Border>
       </Grid>
 
       <!-- Current voice -->
       <Border Style="{StaticResource CardStyle}"
-              Background="{StaticResource HeroBackgroundBrush}"
+              Background="{DynamicResource HeroBackgroundBrush}"
               Padding="24,22">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -63,31 +63,31 @@
                        FontFamily="{StaticResource DisplayFont}"
                        FontSize="30"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
                        Margin="0,4,0,0" />
             <TextBlock Text="{Binding SelectedPresetTagline}"
                        Style="{StaticResource BodyStyle}"
                        Margin="0,4,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
-              <Border Background="#12FFFFFF"
-                      BorderBrush="#20FFFFFF"
+              <Border Background="{DynamicResource Literal12FFFFFFBrush}"
+                      BorderBrush="{DynamicResource Literal20FFFFFFBrush}"
                       BorderThickness="1"
                       CornerRadius="7"
                       Padding="7,3">
-                <TextBlock Text="微调" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="微调" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" />
               </Border>
               <TextBlock Text="{Binding TuningSummaryText}"
                          Style="{StaticResource CaptionStyle}"
                          FontSize="11"
-                         Foreground="{StaticResource TextSecondaryBrush}"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
                          VerticalAlignment="Center"
                          Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
 
           <Border Grid.Column="2"
-                  Background="#8C101827"
-                  BorderBrush="#1DFFFFFF"
+                  Background="{DynamicResource Literal8C101827Brush}"
+                  BorderBrush="{DynamicResource Literal1DFFFFFFBrush}"
                   BorderThickness="1"
                   CornerRadius="16"
                   Padding="16,13"
@@ -96,8 +96,8 @@
             <StackPanel>
               <Grid>
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="实时变声" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding VoiceToggleStatusText}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                  <TextBlock Text="实时变声" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding VoiceToggleStatusText}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <CheckBox HorizontalAlignment="Right"
                           VerticalAlignment="Center"
@@ -105,13 +105,13 @@
                           IsChecked="{Binding VoiceChangerEnabled, Mode=TwoWay}"
                           ToolTip="开启或关闭实时变声" />
               </Grid>
-              <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,11,0,9" />
+              <Border Height="1" Background="{DynamicResource StrokeSoftBrush}" Margin="0,11,0,9" />
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="快捷键" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="快捷键" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding CycleShortcutLabel}"
                            FontFamily="{StaticResource MonoFont}"
                            FontSize="10.5"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="8,0,0,0"
                            VerticalAlignment="Center" />
               </StackPanel>
@@ -170,7 +170,7 @@
                     <TextBlock Text="&#xE73E;"
                                FontFamily="{StaticResource IconFont}"
                                FontSize="9"
-                               Foreground="#0A0F1C"
+                               Foreground="{DynamicResource Literal0A0F1CBrush}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
                   </Border>
@@ -179,7 +179,7 @@
                            FontFamily="{StaticResource DisplayFont}"
                            FontSize="15.5"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            Margin="0,13,0,0" />
                 <TextBlock Text="{Binding Tagline}"
                            Style="{StaticResource CaptionStyle}"
@@ -190,7 +190,7 @@
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
                       <Setter Property="Text" Value="点击切换  →" />
-                      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                       <Style.Triggers>
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                           <Setter Property="Foreground" Value="{Binding AccentBrush}" />
@@ -240,8 +240,8 @@
             <Border Grid.Column="0" Style="{StaticResource InnerPanelStyle}" Padding="14,12">
               <StackPanel>
                 <Grid>
-                  <TextBlock Text="音高偏移" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding PitchOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentVioletBrush}" HorizontalAlignment="Right" />
+                  <TextBlock Text="音高偏移" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding PitchOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentVioletBrush}" HorizontalAlignment="Right" />
                 </Grid>
                 <Slider Margin="0,10,0,0"
                         Style="{StaticResource DarkSliderStyle}"
@@ -257,8 +257,8 @@
             <Border Grid.Column="2" Style="{StaticResource InnerPanelStyle}" Padding="14,12">
               <StackPanel>
                 <Grid>
-                  <TextBlock Text="冷暖偏移" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding WarmthOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Right" />
+                  <TextBlock Text="冷暖偏移" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding WarmthOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentCyanBrush}" HorizontalAlignment="Right" />
                 </Grid>
                 <Slider Margin="0,10,0,0"
                         Style="{StaticResource DarkSliderStyle}"
@@ -274,8 +274,8 @@
             <Border Grid.Column="4" Style="{StaticResource InnerPanelStyle}" Padding="14,12">
               <StackPanel>
                 <Grid>
-                  <TextBlock Text="空间回响" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding EchoOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentPinkBrush}" HorizontalAlignment="Right" />
+                  <TextBlock Text="空间回响" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding EchoOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentPinkBrush}" HorizontalAlignment="Right" />
                 </Grid>
                 <Slider Margin="0,10,0,0"
                         Style="{StaticResource DarkSliderStyle}"
@@ -291,8 +291,8 @@
             <Border Grid.Column="6" Style="{StaticResource InnerPanelStyle}" Padding="14,12">
               <StackPanel>
                 <Grid>
-                  <TextBlock Text="过载偏移" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="{Binding DriveOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" HorizontalAlignment="Right" />
+                  <TextBlock Text="过载偏移" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding DriveOffsetLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Right" />
                 </Grid>
                 <Slider Margin="0,10,0,0"
                         Style="{StaticResource DarkSliderStyle}"

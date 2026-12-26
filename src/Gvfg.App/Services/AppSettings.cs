@@ -47,4 +47,7 @@ public sealed class AppSettings
     public bool MinimizeToTrayOnClose { get; set; } = true;
 
     public bool SetupBannerDismissed { get; set; }
+
+    /// <summary>"Dark" (default) or "Light" interface theme.</summary>
+    public string ThemeMode { get; set; } = "Dark";
 }

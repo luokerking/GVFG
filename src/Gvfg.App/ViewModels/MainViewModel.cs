@@ -59,6 +59,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _hotkeysEnabled = true;
     private bool _minimizeToTrayOnClose = true;
     private bool _setupBannerDismissed;
+    private string _themeMode = ThemeService.Dark;
     private string _hotkeyStatusText = "主窗口就绪后自动注册";
     private bool _hotkeyStatusIsWarning;
 
@@ -128,6 +129,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshDevicesCommand = new RelayCommand(() => RefreshDevices(showToast: true));
         RefreshApplicationsCommand = new RelayCommand(() => RefreshApplications(showToast: true));
         OpenVbCableSiteCommand = new RelayCommand(OpenVbCableSite);
+        ThemeToggleCommand = new RelayCommand(() => IsLightTheme = !IsLightTheme);
         SetCaptureModeCommand = new RelayCommand(parameter => SetSystemCaptureMode(parameter as string));
         DismissSetupBannerCommand = new RelayCommand(DismissSetupBanner);
         ResetTuningCommand = new RelayCommand(ResetTuning);
@@ -185,9 +187,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CycleShortcutLabel => GlobalHotkeyService.CycleShortcutLabel;
 
-    public string FooterVersionText => "v0.3.0 · MIT";
+    public string FooterVersionText => "v0.3.1 · MIT";
 
-    public string AppVersionText => "0.3.0";
+    public string AppVersionText => "0.3.1";
 
     public string SettingsLocationText => _settingsService.DirectoryPath;
 
@@ -198,6 +200,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand RefreshApplicationsCommand { get; }
 
     public RelayCommand OpenVbCableSiteCommand { get; }
+
+    public RelayCommand ThemeToggleCommand { get; }
+
+    public bool IsLightTheme
+    {
+        get => _themeMode == ThemeService.Light;
+        set
+        {
+            string requested = value ? ThemeService.Light : ThemeService.Dark;
+            if (string.Equals(_themeMode, requested, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _themeMode = requested;
+            ThemeService.Apply(_themeMode);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ThemeToggleTooltip));
+            OnPropertyChanged(nameof(ThemeToggleGlyph));
+            ScheduleSave();
+        }
+    }
+
+    public string ThemeToggleTooltip => IsLightTheme ? "切换到深色模式" : "切换到浅色模式";
+
+    public string ThemeToggleGlyph => IsLightTheme ? "\uE708" : "\uE706";
 
     public RelayCommand SetCaptureModeCommand { get; }
 
@@ -954,6 +982,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _hotkeysEnabled = settings.HotkeysEnabled;
         _minimizeToTrayOnClose = settings.MinimizeToTrayOnClose;
         _setupBannerDismissed = settings.SetupBannerDismissed;
+        _themeMode = ThemeService.Normalize(settings.ThemeMode);
+        ThemeService.Apply(_themeMode);
         _selectedLatencyOption = _latencyOptions
             .OrderBy(option => Math.Abs(option.Milliseconds - settings.LatencyMilliseconds))
             .First();
@@ -1082,12 +1112,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true });
+            // Direct link to the free standard VB-CABLE package shown on the official page.
+            // The page also advertises optional donation / A+B packages, which can confuse users
+            // who only need the single free CABLE Input/Output pair.
+            Process.Start(new ProcessStartInfo("https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip") { UseShellExecute = true });
         }
         catch (Exception exception)
         {
             AppLog.Error("Failed to open the VB-CABLE download page.", exception);
-            ShowToast("打不开浏览器。请手动访问 vb-audio.com/Cable。", isError: true);
+            ShowToast("打不开浏览器。请手动访问 vb-audio.com/Cable 下载标准版。", isError: true);
         }
     }
 
@@ -1406,6 +1439,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             HotkeysEnabled = _hotkeysEnabled,
             MinimizeToTrayOnClose = _minimizeToTrayOnClose,
             SetupBannerDismissed = _setupBannerDismissed,
+            ThemeMode = _themeMode,
         };
     }
 
@@ -1867,6 +1901,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void Navigate(string? pageKey)
     {
+        if (string.Equals(pageKey, "home", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedNavItem = _homeNavItem;
+            return;
+        }
+
         NavItem? item = NavItems.FirstOrDefault(candidate =>
             string.Equals(candidate.Key, pageKey, StringComparison.OrdinalIgnoreCase));
         if (item is not null)

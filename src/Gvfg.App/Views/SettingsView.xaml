@@ -32,12 +32,12 @@
                              Style="{StaticResource CaptionStyle}"
                              Margin="0,4,0,0" />
                 </StackPanel>
-                <Border Width="34" Height="34" CornerRadius="11" Background="#1B2E4E" HorizontalAlignment="Right" VerticalAlignment="Top">
-                  <TextBlock Text="&#xE9E9;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource Literal1B2E4EBrush}" HorizontalAlignment="Right" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE9E9;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
               </Grid>
 
-              <TextBlock Text="延迟档位" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,16,0,6" />
+              <TextBlock Text="延迟档位" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,16,0,6" />
               <ComboBox Style="{StaticResource DarkComboBoxStyle}"
                         ItemsSource="{Binding LatencyOptions}"
                         SelectedItem="{Binding SelectedLatencyOption, Mode=TwoWay}"
@@ -47,10 +47,25 @@
                          Margin="0,7,0,0"
                          LineHeight="18" />
 
-              <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,15,0,13" />
+              <Border Height="1" Background="{DynamicResource StrokeSoftBrush}" Margin="0,15,0,13" />
+              <Grid Margin="0,0,0,14">
+                <StackPanel Margin="0,0,56,0">
+                  <TextBlock Text="浅色模式" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="使用明亮的纸面配色。也可以点右上角的太阳图标随时切换深色 / 浅色。"
+                             Style="{StaticResource CaptionStyle}"
+                             Margin="0,4,0,0"
+                             LineHeight="18" />
+                </StackPanel>
+                <CheckBox HorizontalAlignment="Right"
+                          VerticalAlignment="Top"
+                          Style="{StaticResource ToggleSwitchStyle}"
+                          IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
+                          ToolTip="开启浅色模式" />
+              </Grid>
+              <Border Height="1" Background="{DynamicResource StrokeSoftBrush}" Margin="0,0,0,13" />
               <Grid>
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="刚插上耳机或装好虚拟声卡？" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="刚插上耳机或装好虚拟声卡？" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="刷新后会保留你已选好的设备；找不到的设备会自动回退。"
                              Style="{StaticResource CaptionStyle}"
                              Margin="0,3,60,0" />
@@ -81,7 +96,7 @@
                              Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal">
-                  <TextBlock Text="启用" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Text="启用" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                   <CheckBox Style="{StaticResource ToggleSwitchStyle}"
                             IsChecked="{Binding HotkeysEnabled, Mode=TwoWay}"
                             ToolTip="启用或关闭系统级快捷键" />
@@ -94,11 +109,11 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Background="#1B2439" BorderBrush="#2E3C59" BorderThickness="1" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ToggleShortcutLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <Border Background="{DynamicResource Literal1B2439Brush}" BorderBrush="{DynamicResource Literal2E3C59Brush}" BorderThickness="1" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ToggleShortcutLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="启动 / 停止广播" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="启动 / 停止广播" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock Text="效果与调音台上的主按钮完全一致。" Style="{StaticResource CaptionStyle}" FontSize="10.5" Margin="0,2,0,0" />
                   </StackPanel>
                 </Grid>
@@ -109,11 +124,11 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Background="#1B2439" BorderBrush="#2E3C59" BorderThickness="1" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CycleShortcutLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <Border Background="{DynamicResource Literal1B2439Brush}" BorderBrush="{DynamicResource Literal2E3C59Brush}" BorderThickness="1" CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CycleShortcutLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="切换下一种音色" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="切换下一种音色" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock Text="循环全部音色；切到「原声」会自动关闭变声。" Style="{StaticResource CaptionStyle}" FontSize="10.5" Margin="0,2,0,0" />
                   </StackPanel>
                 </Grid>
@@ -122,10 +137,10 @@
               <TextBlock Text="{Binding HotkeyStatusText}" FontSize="11" Margin="2,11,0,0">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                     <Style.Triggers>
                       <DataTrigger Binding="{Binding HotkeyStatusIsWarning}" Value="True">
-                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                       </DataTrigger>
                     </Style.Triggers>
                   </Style>
@@ -140,7 +155,7 @@
               <TextBlock Text="窗口与托盘" Style="{StaticResource SectionTitleStyle}" />
               <Grid Margin="0,14,0,0">
                 <StackPanel Margin="0,0,56,0">
-                  <TextBlock Text="关闭主窗口时最小化到系统托盘" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="关闭主窗口时最小化到系统托盘" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="关闭窗口不会打断广播。之后双击托盘图标可以重新打开；想彻底退出请用托盘菜单里的「退出 GVFG」。"
                              Style="{StaticResource CaptionStyle}"
                              Margin="0,4,0,0"
@@ -151,10 +166,10 @@
                           Style="{StaticResource ToggleSwitchStyle}"
                           IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
               </Grid>
-              <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,15,0,13" />
+              <Border Height="1" Background="{DynamicResource StrokeSoftBrush}" Margin="0,15,0,13" />
               <Grid>
                 <StackPanel Margin="0,0,155,0" VerticalAlignment="Center">
-                  <TextBlock Text="想重新开始？" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="想重新开始？" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="恢复默认偏好，但保留当前设备选择。"
                              Style="{StaticResource CaptionStyle}"
                              Margin="0,3,0,0" />
@@ -179,43 +194,43 @@
               <StackPanel Orientation="Horizontal">
                 <Image Width="56" Height="56" Source="pack://application:,,,/GVFG;component/Assets/gvfg-256.png" RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                  <TextBlock Text="GVFG" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                  <TextBlock Text="GET VOICE FOR GAME" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="1,3,0,0" />
+                  <TextBlock Text="GVFG" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="GET VOICE FOR GAME" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" Margin="1,3,0,0" />
                 </StackPanel>
                 <Border HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource PillBorderStyle}" Padding="10,5">
-                  <TextBlock Text="{Binding AppVersionText, StringFormat=v{0}}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding AppVersionText, StringFormat=v{0}}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </Border>
               </StackPanel>
               <TextBlock Text="让电脑里的声音，成为你的游戏麦克风。"
                          Style="{StaticResource BodyStyle}"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          FontSize="13.5"
                          Margin="0,15,0,0" />
               <TextBlock Text="GVFG 把系统音频、麦克风和实时变声混合成一路虚拟麦克风输入，不依赖任何语音软件的频道，打开游戏就能开麦。"
                          Style="{StaticResource BodyStyle}"
                          Margin="0,6,0,0" />
               <WrapPanel Margin="0,13,0,0">
-                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5" Background="{StaticResource SuccessSoftBrush}" BorderBrush="#444EE2A5">
-                  <TextBlock Text="MIT 开源" FontSize="10.5" Foreground="{StaticResource SuccessBrush}" />
+                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5" Background="{DynamicResource SuccessSoftBrush}" BorderBrush="{DynamicResource Literal444EE2A5Brush}">
+                  <TextBlock Text="MIT 开源" FontSize="10.5" Foreground="{DynamicResource SuccessBrush}" />
                 </Border>
-                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5" Background="#1B2E4E" BorderBrush="#3A5178">
-                  <TextBlock Text="本地处理" FontSize="10.5" Foreground="{StaticResource AccentCyanBrush}" />
-                </Border>
-                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5">
-                  <TextBlock Text="无需账号" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5" Background="{DynamicResource Literal1B2E4EBrush}" BorderBrush="{DynamicResource Literal3A5178Brush}">
+                  <TextBlock Text="本地处理" FontSize="10.5" Foreground="{DynamicResource AccentCyanBrush}" />
                 </Border>
                 <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5">
-                  <TextBlock Text="Windows 10 / 11" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Text="无需账号" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Border>
+                <Border Style="{StaticResource PillBorderStyle}" Margin="0,0,7,7" Padding="10,5">
+                  <TextBlock Text="Windows 10 / 11" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </Border>
               </WrapPanel>
-              <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,9,0,12" />
+              <Border Height="1" Background="{DynamicResource StrokeSoftBrush}" Margin="0,9,0,12" />
               <TextBlock Text="项目以 MIT License 免费开放，欢迎提交问题、音色预设和改进。下一步是内置音频素材、可自定义快捷键，以及自研虚拟声卡驱动的可行性评估。"
                          Style="{StaticResource CaptionStyle}"
                          LineHeight="19" />
               <TextBlock Text="© 2026 GVFG Contributors"
                          FontFamily="{StaticResource MonoFont}"
                          FontSize="10"
-                         Foreground="{StaticResource TextDimBrush}"
+                         Foreground="{DynamicResource TextDimBrush}"
                          Margin="0,13,0,0" />
             </StackPanel>
           </Border>
@@ -231,11 +246,11 @@
                   <ColumnDefinition Width="32" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="26" Height="26" CornerRadius="8" Background="#152C40" VerticalAlignment="Top">
-                  <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Literal152C40Brush}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                  <TextBlock Text="音频只在本机流转" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="音频只在本机流转" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="GVFG 不录音、不上传，也不接入任何云端服务。只有你选择的设备参与混音。"
                              Style="{StaticResource CaptionStyle}" Margin="0,3,0,0" LineHeight="18" />
                 </StackPanel>
@@ -246,15 +261,15 @@
                   <ColumnDefinition Width="32" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="26" Height="26" CornerRadius="8" Background="#2C214F" VerticalAlignment="Top">
-                  <TextBlock Text="&#xE72D;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="#B7A7FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Literal2C214FBrush}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE72D;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource LiteralB7A7FFBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                  <TextBlock Text="设置文件保存在本机" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="设置文件保存在本机" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="{Binding SettingsLocationText}"
                              FontFamily="{StaticResource MonoFont}"
                              FontSize="10"
-                             Foreground="{StaticResource TextMutedBrush}"
+                             Foreground="{DynamicResource TextMutedBrush}"
                              TextWrapping="Wrap"
                              Margin="0,4,0,0" />
                 </StackPanel>
@@ -265,11 +280,11 @@
                   <ColumnDefinition Width="32" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="26" Height="26" CornerRadius="8" Background="#30223C" VerticalAlignment="Top">
-                  <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{StaticResource AccentPinkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Literal30223CBrush}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource AccentPinkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                  <TextBlock Text="需要网络时只有两种操作" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Text="需要网络时只有两种操作" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="打开 VB-Cable 官网下载页，或未来在 GitHub 查看更新。两者都只会在你点击时使用默认浏览器打开。"
                              Style="{StaticResource CaptionStyle}" Margin="0,3,0,0" LineHeight="18" />
                 </StackPanel>
@@ -277,17 +292,17 @@
             </StackPanel>
           </Border>
 
-          <Border Style="{StaticResource CardStyle}" Padding="20,16" Margin="0,18,0,0" Background="#0E1C22" BorderBrush="#1C4A55">
+          <Border Style="{StaticResource CardStyle}" Padding="20,16" Margin="0,18,0,0" Background="{DynamicResource Literal0E1C22Brush}" BorderBrush="{DynamicResource Literal1C4A55Brush}">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="30" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
               <TextBlock Grid.Column="1"
                          Text="首次使用请先看「使用指南」：虚拟声卡的 Input / Output 很容易选反，几分钟就能配好。"
                          Style="{StaticResource CaptionStyle}"
-                         Foreground="#B5D9F6"
+                         Foreground="{DynamicResource LiteralB5D9F6Brush}"
                          LineHeight="18" />
             </Grid>
           </Border>

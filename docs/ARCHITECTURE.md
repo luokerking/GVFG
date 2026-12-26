@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.3.0 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.3.1 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -172,7 +172,7 @@ stateDiagram-v2
 - **应用选择**：`ApplicationChoices` + `SelectedApplication`。切到应用模式、刷新应用、启动时都会调用 `PopulateApplicationChoices`：按 PID → 进程名匹配旧选择；可配置在缺失时点选第一个应用。设置保存 `systemCaptureMode`、`systemApplicationProcessId`、`systemApplicationProcessName`。
 - **进程存活看门狗**：`OnMeterTimerTick` 每 60 个 tick（约 2 秒）在「运行中 + 应用模式 + 系统来源启用 + 有 PID」时检查目标是否仍存活。若 PID 消失，对同一 PID 只弹一次错误 Toast 提醒用户刷新并重选；不强制停止引擎（静音状态由混音器保持），用户选择其他应用时会走重启路径恢复。PID 复用导致的极端情况下 Toast 可能不出现/误报，但不会执行目标进程代码。
 - **输入/输出派生字段**：`IsSystemRouteInvalid` 仅在设备模式有意义；`SourceChainTitle` 在应用模式下显示「指定应用」作为短标签；`EchoTipText`、`SystemSourceDescription` 随模式切换；`CanToggleEngine` 在应用模式要求已选应用、在设备模式要求不构成回环。
-- **设置**：`SettingsService` 默认读写 `%APPDATA%\GVFG\settings.json`（`GVFG_DATA_DIR` / `GVFG_LOG_FILE` 仅开发用覆盖）；若该目录不可写，会按顺序尝试 `%LOCALAPPDATA%\GVFG`、`<exe 目录>\Data`、`%TEMP%\GVFG`，选择第一个实际可写的目录，并在设置页展示。保存使用临时文件 + `File.Move(overwrite: true)` 原子写入，失败只记录 `LastError`。
+- **设置**：`SettingsService` 默认读写 `%APPDATA%\GVFG\settings.json`（`GVFG_DATA_DIR` / `GVFG_LOG_FILE` 仅开发用覆盖）；若该目录不可写，会按顺序尝试 `%LOCALAPPDATA%\GVFG`、`<exe 目录>\Data`、`%TEMP%\GVFG`，选择第一个实际可写的目录，并在设置页展示。新增 `ThemeMode` 保存深浅主题。保存使用临时文件 + `File.Move(overwrite: true)` 原子写入，失败只记录 `LastError`。
 - **全局热键**：`GlobalHotkeyService` 用 `RegisterHotKey`（`MOD_CONTROL|MOD_ALT|MOD_NOREPEAT`）注册 `Ctrl+Alt+M` / `Ctrl+Alt+V`，`HwndSource` 钩子接收 `WM_HOTKEY`。`SetEnabled` 返回是否二者都注册成功，状态文字会区分哪个快捷键被占用。快捷键在设置页可关闭。
 - **托盘**：`TrayIconService` 包装 WinForms `NotifyIcon`；关闭窗口默认 `Hide()`，广播继续；托盘菜单提供显示、启停、切换音色、退出；气泡提示只显示一次。窗口/应用退出时由 `MainWindow.Closed` 和 `App.OnExit` 负责保存设置与释放资源。
 - **窗口**：无边框 `WindowChrome`（自绘标题栏/窗口按钮）+ DWM 暗色/圆角属性；`WindowStyle=None`、`ResizeMode=CanResize`。
@@ -180,8 +180,9 @@ stateDiagram-v2
   - `MainWindow.xaml`：侧栏、标题栏、五个叠加页面（`CurrentPageKey` + `PageVisibility` 转换器切换）、Toast、隐私标记。侧栏只绑定 `SidebarNavItems`（开始 / 变声工坊 / 设置）；`NavItems` 还包含可从首页按钮进入的「高级调音」与「使用指南」。
   - 视图：`HomeView`（默认的「开始」一键开播首页，单一主按钮与两个来源开关）、`DashboardView`（高级调音，保留全部细调能力）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。
   - **首次启动自动配置**：`InitializeFromSettings` 在设置文件不存在且已有虚拟声卡时调用 `ApplyQuickDefaults`：选虚拟输出；若存在 `IsPlaying` 的应用，切到应用捕获、选中该应用并打开电脑声音；若只有运行中的应用，则预选应用但保持电脑声音关闭。已有设置不做任何自动改写。
-  - **虚拟声卡热发现**：没有虚拟输出且未在广播时，`OnMeterTimerTick` 每约 2 秒（60 tick）调用 `PollForVirtualCable`，轻量枚举设备；发现虚拟声卡后刷新设备/应用并调用 `ApplyQuickDefaults`，弹出一次性提示，不要求用户重启或手动设置。HomeView 缺声卡状态只显示「打开官方下载」（`OpenVbCableSiteCommand`，访问 vb-audio.com）与「已安装，刷新设备」。
-  - 主题：`Themes/Colors.xaml`、`Themes/Controls.xaml`；卡片、按钮、ComboBox、Slider、ToggleSwitch、SegmentRadio、ProgressBar 电平条、细滚动条均为自定义样式。
+  - **虚拟声卡热发现**：没有虚拟输出且未在广播时，`OnMeterTimerTick` 每约 2 秒（60 tick）调用 `PollForVirtualCable`，轻量枚举设备；发现虚拟声卡后刷新设备/应用并调用 `ApplyQuickDefaults`，弹出一次性提示，不要求用户重启或手动设置。HomeView 缺声卡状态只显示「下载免费版（官方）」（`OpenVbCableSiteCommand`，直接访问官方免费标准版下载包）与「已安装，刷新设备」。
+  - **主题**：`ThemeService` 在运行时替换 `Controls.xaml` 内的颜色字典（`Colors.xaml` 深色 / `ColorsLight.xaml` 浅色）。XAML 中的画刷引用使用 `DynamicResource`，因此切换不需要重启；模板里的字面色也被提升为 `Literal…Brush` 主题 token。主题保存在 `AppSettings.ThemeMode`，可由顶栏太阳 / 月亮按钮或设置页「浅色模式」开关修改。`DashboardView` 页头提供「← 返回首页」，调用 `NavigateCommand("home")`；首页导航项只在 `SidebarNavItems` 中，所以 `Navigate` 对 `home` 做了专门查找。
+  - 样式：`Themes/Controls.xaml`；卡片、按钮、ComboBox、Slider、ToggleSwitch、SegmentRadio、ProgressBar 电平条、细滚动条均为自定义样式。
 
 ## 诊断、隐私与安全
 

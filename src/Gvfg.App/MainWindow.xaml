@@ -11,8 +11,8 @@
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
-        Background="{StaticResource WindowBackgroundBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource UiFont}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
@@ -34,8 +34,8 @@
 
     <!-- Sidebar -->
     <Border Grid.Column="0"
-            Background="{StaticResource SidebarBackgroundBrush}"
-            BorderBrush="#12FFFFFF"
+            Background="{DynamicResource SidebarBackgroundBrush}"
+            BorderBrush="{DynamicResource Literal12FFFFFFBrush}"
             BorderThickness="0,0,1,0">
       <Grid>
         <Grid.RowDefinitions>
@@ -54,11 +54,11 @@
                        FontFamily="{StaticResource DisplayFont}"
                        FontSize="21"
                        FontWeight="Bold"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="GET VOICE FOR GAME"
                        FontFamily="{StaticResource MonoFont}"
                        FontSize="8.5"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        Margin="1,3,0,0" />
           </StackPanel>
         </StackPanel>
@@ -73,8 +73,8 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="16,0,16,18">
-          <Border Background="#101827"
-                  BorderBrush="#19FFFFFF"
+          <Border Background="{DynamicResource Literal101827Brush}"
+                  BorderBrush="{DynamicResource Literal19FFFFFFBrush}"
                   BorderThickness="1"
                   CornerRadius="14"
                   Padding="14,12">
@@ -87,11 +87,11 @@
                 <TextBlock Text="{Binding SidebarStatusText}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            Margin="8,0,0,0" />
                 <TextBlock Text="{Binding EngineStateLabel}"
                            FontSize="10.5"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{DynamicResource TextMutedBrush}"
                            Margin="8,1,0,0"
                            VerticalAlignment="Center" />
               </StackPanel>
@@ -105,10 +105,10 @@
                        FontFamily="{StaticResource MonoFont}"
                        FontSize="10.5"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
             <TextBlock Text="{Binding FooterVersionText}"
                        FontSize="11"
-                       Foreground="{StaticResource TextDimBrush}"
+                       Foreground="{DynamicResource TextDimBrush}"
                        Margin="6,0,0,0" />
           </StackPanel>
         </StackPanel>
@@ -116,20 +116,20 @@
     </Border>
 
     <!-- Main area -->
-    <Grid Grid.Column="1" Background="{StaticResource MainBackgroundBrush}" ClipToBounds="True">
+    <Grid Grid.Column="1" Background="{DynamicResource MainBackgroundBrush}" ClipToBounds="True">
       <Ellipse Width="760"
                Height="560"
                HorizontalAlignment="Right"
                VerticalAlignment="Top"
                Margin="0,-220,-180,0"
-               Fill="{StaticResource PurpleGlowBrush}"
+               Fill="{DynamicResource PurpleGlowBrush}"
                IsHitTestVisible="False" />
       <Ellipse Width="560"
                Height="460"
                HorizontalAlignment="Left"
                VerticalAlignment="Bottom"
                Margin="-180,0,0,-240"
-               Fill="{StaticResource CyanGlowBrush}"
+               Fill="{DynamicResource CyanGlowBrush}"
                Opacity="0.6"
                IsHitTestVisible="False" />
 
@@ -146,16 +146,16 @@
                        FontFamily="{StaticResource MonoFont}"
                        FontSize="10.5"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        VerticalAlignment="Center" />
             <TextBlock Text="/"
                        FontSize="12"
-                       Foreground="{StaticResource TextDimBrush}"
+                       Foreground="{DynamicResource TextDimBrush}"
                        Margin="8,0"
                        VerticalAlignment="Center" />
             <TextBlock Text="{Binding SelectedNavItem.Label}"
                        FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center" />
           </StackPanel>
 
@@ -163,6 +163,13 @@
                       HorizontalAlignment="Right"
                       VerticalAlignment="Center"
                       shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button Style="{StaticResource WindowButtonStyle}"
+                    Content="{Binding ThemeToggleGlyph}"
+                    FontFamily="{StaticResource IconFont}"
+                    FontSize="14"
+                    ToolTip="{Binding ThemeToggleTooltip}"
+                    Command="{Binding ThemeToggleCommand}"
+                    Margin="0,0,4,0" />
             <Border Style="{StaticResource PillBorderStyle}"
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
@@ -170,11 +177,11 @@
               <StackPanel Orientation="Horizontal">
                 <Ellipse Width="6"
                          Height="6"
-                         Fill="{StaticResource SuccessBrush}"
+                         Fill="{DynamicResource SuccessBrush}"
                          VerticalAlignment="Center" />
                 <TextBlock Text="仅本地处理"
                            FontSize="11"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="7,0,0,0" />
               </StackPanel>
             </Border>
@@ -215,12 +222,12 @@
               IsHitTestVisible="False">
         <Border.Style>
           <Style TargetType="Border">
-            <Setter Property="Background" Value="#F21A2439" />
-            <Setter Property="BorderBrush" Value="#3A4A6A" />
+            <Setter Property="Background" Value="{DynamicResource LiteralF21A2439Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Literal3A4A6ABrush}" />
             <Style.Triggers>
               <DataTrigger Binding="{Binding ToastIsError}" Value="True">
-                <Setter Property="Background" Value="#F2351823" />
-                <Setter Property="BorderBrush" Value="#B3FF7080" />
+                <Setter Property="Background" Value="{DynamicResource LiteralF2351823Brush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource LiteralB3FF7080Brush}" />
               </DataTrigger>
             </Style.Triggers>
           </Style>
@@ -233,17 +240,17 @@
                      VerticalAlignment="Top">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding ToastIsError}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
             </TextBlock.Style>
           </TextBlock>
           <TextBlock Text="{Binding ToastMessage}"
-                     Foreground="{StaticResource TextPrimaryBrush}"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
                      FontSize="12.5"
                      LineHeight="19"
                      TextWrapping="Wrap"
