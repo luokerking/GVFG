@@ -14,7 +14,8 @@ public sealed class ApplicationChoice
         string? processName,
         string name,
         string detail,
-        string badge)
+        string badge,
+        bool isPlaying)
     {
         Id = id;
         ProcessId = processId;
@@ -22,6 +23,7 @@ public sealed class ApplicationChoice
         Name = name;
         Detail = detail;
         Badge = badge;
+        IsPlaying = isPlaying;
     }
 
     public string Id { get; }
@@ -40,8 +42,10 @@ public sealed class ApplicationChoice
 
     public bool IsPlaceholder => ProcessId is null;
 
+    public bool IsPlaying { get; }
+
     public static ApplicationChoice None(string label) =>
-        new(NoneId, null, null, label, string.Empty, string.Empty);
+        new(NoneId, null, null, label, string.Empty, string.Empty, false);
 
     public static ApplicationChoice From(AudioApplicationInfo application) =>
         new(
@@ -50,7 +54,8 @@ public sealed class ApplicationChoice
             application.ProcessName,
             application.DisplayName,
             $"{application.ProcessName} · PID {application.ProcessId}",
-            application.IsPlaying ? "正在播放" : "运行中");
+            application.IsPlaying ? "正在播放" : "运行中",
+            application.IsPlaying);
 
     public override string ToString() => Name;
 }

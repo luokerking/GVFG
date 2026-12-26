@@ -50,6 +50,12 @@ if (-not $SkipTests) {
 
 if ($Publish -or $Package) {
     $publishDirectory = Join-Path $root 'dist\GVFG'
+    $runningFromPublish = Get-Process -Name GVFG -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -and $_.Path.StartsWith((Join-Path $publishDirectory 'GVFG.exe'), [StringComparison]::OrdinalIgnoreCase)
+    }
+    if ($runningFromPublish) {
+        throw "GVFG is running from $publishDirectory. Exit it from the tray (or close it) before publishing again."
+    }
     if (Test-Path $publishDirectory) { Remove-Item -Recurse -Force $publishDirectory }
     $publishArgs = @(
         'publish', 'src\Gvfg.App\Gvfg.App.csproj',

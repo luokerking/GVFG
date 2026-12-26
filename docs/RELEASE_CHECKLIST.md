@@ -6,7 +6,7 @@
 
 - [ ] `.\build.cmd -Configuration Release` 零警告、零错误
 - [ ] 27 项测试全部通过（`Tests: 27, passed: 27, failed: 0`）
-- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe` + 5 个原生 DLL、`dist/GVFG-v0.2.1-win-x64.zip` 和 `.sha256`
+- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe` + 5 个原生 DLL、`dist/GVFG-v0.3.0-win-x64.zip` 和 `.sha256`
 - [ ] 在干净的 Windows 10/11 x64 机器或 VM 上，未安装 .NET 10 也能启动发布的 `GVFG.exe`
 - [ ] 发布包只包含预期文件（`GVFG.exe`、5 个原生 DLL、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`QUICKSTART.txt`），无 `.pdb`、测试数据、`Data` 目录或本机路径
 - [ ] 在默认 `%TEMP%` **不可写**的受限会话中，直接双击解压后的 `GVFG.exe` 仍能显示主窗口（不再解压到临时目录）；正常桌面会话另测一次
@@ -17,6 +17,9 @@
 ## 界面与交互
 
 - [ ] 首次启动（无虚拟声卡）显示引导条，四页可正常切换，无裁切/横向滚动条
+- [ ] **一键首页**：打开默认进入「开始」；存在虚拟声卡和正在播放的应用时自动选好输出、应用与麦克风，点「开始」即可启动；高级调音、变声工坊、设置仍可进入
+- [ ] **首次安装自动检测**：在首页提示缺少虚拟声卡时安装 VB-CABLE，GVFG 在 2 秒内自动发现并选好 CABLE Input，刷新后无需手动配置；缺声卡时「打开官方下载」能打开官网
+- [ ] 小窗口 1280×800 / 1120×720 下首页一屏可完成主操作，无需滚动
 - [ ] 已配置虚拟声卡时，调音台显示「已就绪」、CABLE Output 提示与完整的信号链
 - [ ] 「捕获范围」的「整台播放设备 / 指定应用 · 推荐」可切换；应用模式下应用下拉框、刷新按钮、说明文字与来源信号链标题正确变化
 - [ ] 没有选择应用时启动按钮禁用并显示提示；应用列表为空时刷新给出可读提示

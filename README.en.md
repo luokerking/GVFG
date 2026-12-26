@@ -14,10 +14,11 @@ FPS in-game voice chat normally accepts only a recording device, while apps like
 
 There are no accounts, channels, cloud services, or network audio uploads. Everything runs locally.
 
-> **Status:** v0.2.1 requires a separately installed virtual audio cable (VB-CABLE recommended) and adds **per-application process-tree capture** on Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
+> **Status:** v0.3.0 adds a one-click home screen and automatic setup. It still requires installing VB-CABLE once (not bundled); GVFG detects it automatically, picks the app that is playing, and is ready for the **Start** button without a setup wizard. Per-application process-tree capture needs Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
 
 ## Features
 
+- **Open and go** — one large Start button, automatic virtual-cable detection, and automatic selection of the app that is currently playing. Detailed tuning lives behind **Advanced mixing**.
 - **Two capture scopes for system audio**
   - **Application (recommended, Windows 10 build 19041+):** capture only the chosen music player/browser and its child processes via Windows Process Loopback. Game audio, teammates, and notifications are not included.
   - **Playback device:** capture everything rendered to a chosen endpoint via WASAPI loopback.
@@ -30,10 +31,10 @@ There are no accounts, channels, cloud services, or network audio uploads. Every
 
 ## Quick start
 
-1. Install [VB-CABLE](https://vb-audio.com/Cable/). It exposes `CABLE Input` (playback) and `CABLE Output` (recording).
+1. On the GVFG home screen, press **Open official download** if no virtual cable is installed yet. Run the official VB-CABLE installer once (it asks for administrator confirmation); GVFG notices the new `CABLE Input` automatically and finishes setup by itself.
 2. Download the portable x64 zip from Releases, extract the **whole folder**, then run `GVFG.exe`. Keep the five native DLLs that ship beside it in the same folder; the folder needs no .NET install and does not unpack to `%TEMP%` at startup.
-3. In GVFG, set **Virtual microphone** output to `CABLE Input`.
-4. Under **System audio**, keep **Capture scope** on **Application · Recommended** and choose the music/video app you want your teammates to hear, or choose **Whole playback device**. Enable the System audio switch, pick a voice, and press **Start broadcast**.
+3. Play something in a music app or browser. On first run GVFG selects the playing application, enables its audio, and uses the default microphone.
+4. Press **Start**. To change apps, levels, or voice presets, open **Advanced mixing**; daily use needs nothing else.
 5. In your game, select `CABLE Output` as the voice input microphone.
 
 **Hotkeys:** `Ctrl + Alt + M` start/stop · `Ctrl + Alt + V` next voice.
@@ -54,7 +55,7 @@ The script restores, builds, runs the 27 deterministic audio/DSP tests, publishe
 
 ## Known limitations
 
-- Requires a virtual audio cable such as VB-CABLE in v0.2 (not bundled).
+- Requires a virtual audio cable such as VB-CABLE (not bundled). After its one-time installer, GVFG auto-detects and configures it.
 - Application capture requires Windows 10 2004 (build 19041) or later; older systems can use whole-device capture only.
 - Apps without an active audio session and without a main window may not appear in the application list until they start playing audio; press refresh after starting playback.
 - Windows x64 only; the UI is currently Simplified Chinese only.

@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.2.1 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.3.0 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -177,8 +177,10 @@ stateDiagram-v2
 - **托盘**：`TrayIconService` 包装 WinForms `NotifyIcon`；关闭窗口默认 `Hide()`，广播继续；托盘菜单提供显示、启停、切换音色、退出；气泡提示只显示一次。窗口/应用退出时由 `MainWindow.Closed` 和 `App.OnExit` 负责保存设置与释放资源。
 - **窗口**：无边框 `WindowChrome`（自绘标题栏/窗口按钮）+ DWM 暗色/圆角属性；`WindowStyle=None`、`ResizeMode=CanResize`。
 - **界面结构**：
-  - `MainWindow.xaml`：侧栏、标题栏、四个叠加页面（`CurrentPageKey` + `PageVisibility` 转换器切换）、Toast、隐私标记。
-  - 视图：`DashboardView`（调音台）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。
+  - `MainWindow.xaml`：侧栏、标题栏、五个叠加页面（`CurrentPageKey` + `PageVisibility` 转换器切换）、Toast、隐私标记。侧栏只绑定 `SidebarNavItems`（开始 / 变声工坊 / 设置）；`NavItems` 还包含可从首页按钮进入的「高级调音」与「使用指南」。
+  - 视图：`HomeView`（默认的「开始」一键开播首页，单一主按钮与两个来源开关）、`DashboardView`（高级调音，保留全部细调能力）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。
+  - **首次启动自动配置**：`InitializeFromSettings` 在设置文件不存在且已有虚拟声卡时调用 `ApplyQuickDefaults`：选虚拟输出；若存在 `IsPlaying` 的应用，切到应用捕获、选中该应用并打开电脑声音；若只有运行中的应用，则预选应用但保持电脑声音关闭。已有设置不做任何自动改写。
+  - **虚拟声卡热发现**：没有虚拟输出且未在广播时，`OnMeterTimerTick` 每约 2 秒（60 tick）调用 `PollForVirtualCable`，轻量枚举设备；发现虚拟声卡后刷新设备/应用并调用 `ApplyQuickDefaults`，弹出一次性提示，不要求用户重启或手动设置。HomeView 缺声卡状态只显示「打开官方下载」（`OpenVbCableSiteCommand`，访问 vb-audio.com）与「已安装，刷新设备」。
   - 主题：`Themes/Colors.xaml`、`Themes/Controls.xaml`；卡片、按钮、ComboBox、Slider、ToggleSwitch、SegmentRadio、ProgressBar 电平条、细滚动条均为自定义样式。
 
 ## 诊断、隐私与安全
@@ -206,7 +208,7 @@ v0.2.0 曾使用完全自解压单文件（`IncludeNativeLibrariesForSelfExtract
   - 20 / 30 / 60 ms 输出档位均能启动；
   - Process Loopback：只捕获选中测试音进程；第二个独立应用（880 Hz）同时播放时系统电平不增加；杀死目标进程后电平归零、引擎仍为 Running、另一个应用不受影响；
   - 不存在的输出设备/缺少应用时干净失败。
-- **开发期 UI QA**：在真实窗口内进行 62 项检查（控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化）；在离屏渲染中检查首次启动/整台设备/指定应用/变声/指南/设置页面，并检查 WPF 绑定警告为零。UI QA 与离屏渲染脚本位于开发者的本地工具目录（不提交）。
+- **开发期 UI QA**：在真实窗口内进行 74 项检查（首页默认进入与首次自动配置、侧栏精简、主按钮绑定、控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化，以及模拟「运行中安装虚拟声卡→自动发现→自动配置→可立即开播」）；在离屏渲染中检查新首页（1380×880、1380×720）、调音台、变声、指南、设置与首次启动页面，并检查 WPF 绑定警告为零。UI QA 与离屏渲染脚本位于开发者的本地工具目录（不提交）。
 
 ## 扩展指南
 

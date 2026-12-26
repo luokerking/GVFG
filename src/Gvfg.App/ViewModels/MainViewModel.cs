@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -14,6 +15,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private const double MaximumGainPercent = 150d;
     private const double MinimumGainPercent = 0d;
+    private static readonly string[] QuickPresetIds = ["original", "minion", "sweet", "uncle", "robot", "radio"];
 
     private readonly AudioEngine _engine;
     private readonly DeviceService _deviceService;
@@ -31,8 +33,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private bool _suppressDeviceRestart = true;
 
+    private readonly NavItem _homeNavItem;
     private NavItem _selectedNavItem;
-    private string _currentPageKey = "dashboard";
+    private string _currentPageKey = "home";
 
     private DeviceChoice _selectedSystemDevice;
     private DeviceChoice _selectedMicrophoneDevice;
@@ -69,6 +72,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _isToastVisible;
     private int _applicationWatchdogTicks;
     private uint? _applicationExitNotifiedFor;
+    private int _setupPollTicks;
 
     public MainViewModel()
         : this(new AudioEngine(), new DeviceService(), new SettingsService())
@@ -95,7 +99,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             new NavItem("guide", "使用指南", "\uE897"),
             new NavItem("settings", "设置", "\uE713"),
         ];
-        _selectedNavItem = NavItems[0];
+        _homeNavItem = new NavItem("home", "开始", "\uE80F");
+        SidebarNavItems = [_homeNavItem, NavItems[1], NavItems[3]];
+        _selectedNavItem = _homeNavItem;
 
         _latencyOptions =
         [
@@ -112,6 +118,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         PresetOptions = new ObservableCollection<PresetOption>(
             VoicePresetCatalog.All.Select(preset => new PresetOption(preset)));
+        QuickPresetOptions = new ObservableCollection<PresetOption>(
+            QuickPresetIds.Select(id => PresetOptions.First(option => option.Id == id)));
 
         ToggleEngineCommand = new AsyncRelayCommand(ToggleEngineAsync, () => CanToggleEngine);
         CycleVoicePresetCommand = new RelayCommand(CycleVoicePreset);
@@ -119,6 +127,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         NavigateCommand = new RelayCommand(parameter => Navigate(parameter as string));
         RefreshDevicesCommand = new RelayCommand(() => RefreshDevices(showToast: true));
         RefreshApplicationsCommand = new RelayCommand(() => RefreshApplications(showToast: true));
+        OpenVbCableSiteCommand = new RelayCommand(OpenVbCableSite);
         SetCaptureModeCommand = new RelayCommand(parameter => SetSystemCaptureMode(parameter as string));
         DismissSetupBannerCommand = new RelayCommand(DismissSetupBanner);
         ResetTuningCommand = new RelayCommand(ResetTuning);
@@ -149,6 +158,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
+    /// <summary>The short navigation shown in the sidebar. Detailed pages stay reachable from the home view.</summary>
+    public IReadOnlyList<NavItem> SidebarNavItems { get; }
+
     public NavItem SelectedNavItem
     {
         get => _selectedNavItem;
@@ -173,9 +185,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CycleShortcutLabel => GlobalHotkeyService.CycleShortcutLabel;
 
-    public string FooterVersionText => "v0.2.1 · MIT";
+    public string FooterVersionText => "v0.3.0 · MIT";
 
-    public string AppVersionText => "0.2.1";
+    public string AppVersionText => "0.3.0";
 
     public string SettingsLocationText => _settingsService.DirectoryPath;
 
@@ -184,6 +196,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand RefreshDevicesCommand { get; }
 
     public RelayCommand RefreshApplicationsCommand { get; }
+
+    public RelayCommand OpenVbCableSiteCommand { get; }
 
     public RelayCommand SetCaptureModeCommand { get; }
 
@@ -307,6 +321,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string.Equals(SystemDevice.Id, OutputDevice.Id, StringComparison.OrdinalIgnoreCase);
 
     public bool ShowSetupBanner => !_hasAnyVirtualPlayback && !_setupBannerDismissed;
+
+    public bool NeedsVirtualCableSetup => !_hasAnyVirtualPlayback;
 
     public string CaptureHintText
     {
@@ -487,6 +503,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     // ---------------------------------------------------------------------
 
     public ObservableCollection<PresetOption> PresetOptions { get; }
+
+    public ObservableCollection<PresetOption> QuickPresetOptions { get; }
 
     public RelayCommand SelectVoicePresetCommand { get; }
 
@@ -757,6 +775,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string StopButtonText => _engine.State == EngineState.Stopping ? "正在停止…" : "停止广播";
 
+    public string QuickStartText => _engine.State switch
+    {
+        EngineState.Starting => "正在启动…",
+        EngineState.Stopping => "正在停止…",
+        EngineState.Faulted => "重试",
+        _ => "开始",
+    };
+
+    public string QuickStopText => _engine.State == EngineState.Stopping ? "正在停止…" : "停止";
+
+    public string HomeHeadline => _engine.State switch
+    {
+        EngineState.Running => "正在广播，队友已经能听见",
+        EngineState.Starting => "正在接通音频…",
+        EngineState.Stopping => "正在停止…",
+        EngineState.Faulted => "刚才没接通，点一下重试",
+        _ => NeedsVirtualCableSetup ? "还差一块虚拟声卡" : "准备好了，点一下就开始",
+    };
+
+    public string HomeSubline => _engine.State switch
+    {
+        EngineState.Running => "进游戏按住说话键，就能听到你选的声音。",
+        EngineState.Starting => "正在打开虚拟麦克风、采集和变声…",
+        EngineState.Stopping => "正在安全释放音频设备…",
+        EngineState.Faulted => string.IsNullOrWhiteSpace(_engine.LastError)
+            ? "再次点击开始即可重试。"
+            : _engine.LastError,
+        _ => NeedsVirtualCableSetup
+            ? "装好一次后 GVFG 会自动识别并选好输出，之后就不用再管它。"
+            : IsApplicationCaptureMode && !HasApplicationSource
+                ? "先在音乐或浏览器里播放声音，再点旁边的刷新按钮选择它。"
+                : !HasVirtualOutput
+                    ? "当前选的输出不是虚拟声卡，可以在高级调音里更换。"
+                    : !_systemEnabled && !_microphoneEnabled
+                        ? "电脑声音和麦克风都关着。到高级调音里打开至少一个来源，再点开始。"
+                        : "默认用麦克风，加上你选中的电脑声音。需要细调时再打开「高级调音」。",
+    };
+
     public bool CanToggleEngine =>
         _engine.State is not (EngineState.Starting or EngineState.Stopping) &&
         (IsEngineRunning ||
@@ -874,6 +930,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void InitializeFromSettings(AppSettings settings)
     {
+        bool firstRun = !File.Exists(_settingsService.FilePath);
         if (!VoicePresetCatalog.TryGet(settings.VoicePresetId, out VoicePreset storedPreset))
         {
             storedPreset = VoicePresetCatalog.GetOrDefault(VoicePresetCatalog.OriginalId);
@@ -925,6 +982,113 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _suppressDeviceRestart = false;
         _engine.UpdateRuntime(BuildRuntime());
         NotifyAllDisplayState();
+        if (firstRun)
+        {
+            ApplyQuickDefaults();
+        }
+    }
+
+    /// <summary>
+    /// Makes a fresh install useful without a setup wizard: pick the virtual cable, prefer an
+    /// application that is actually playing, and switch PC audio on when there is audible content.
+    /// Never replaces an existing user configuration.
+    /// </summary>
+    private bool ApplyQuickDefaults()
+    {
+        if (!_hasAnyVirtualPlayback)
+        {
+            return false;
+        }
+
+        bool changed = false;
+        if (!HasVirtualOutput)
+        {
+            DeviceChoice? virtualChoice = OutputChoices.FirstOrDefault(choice => choice.Device?.IsLikelyVirtual == true);
+            if (virtualChoice is not null && !ReferenceEquals(virtualChoice, SelectedOutputDevice))
+            {
+                SelectedOutputDevice = virtualChoice;
+                changed = true;
+            }
+        }
+
+        if (!IsProcessLoopbackSupported)
+        {
+            return changed;
+        }
+
+        ApplicationChoice? playing = ApplicationChoices.FirstOrDefault(choice => !choice.IsPlaceholder && choice.IsPlaying);
+        if (playing is not null && (!_systemEnabled || !IsApplicationCaptureMode))
+        {
+            if (!IsApplicationCaptureMode)
+            {
+                SetSystemCaptureMode("application");
+            }
+
+            ApplicationChoice selected = ApplicationChoices.FirstOrDefault(choice => choice.Id == playing.Id) ?? playing;
+            if (!ReferenceEquals(selected, SelectedApplication))
+            {
+                SelectedApplication = selected;
+            }
+
+            if (!_systemEnabled)
+            {
+                SystemEnabled = true;
+                changed = true;
+            }
+        }
+        else if (!IsApplicationCaptureMode && ApplicationChoices.Any(choice => !choice.IsPlaceholder))
+        {
+            // Having the app picker ready makes the next step obvious once music starts playing.
+            SetSystemCaptureMode("application");
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private void PollForVirtualCable()
+    {
+        if (_disposed || _hasAnyVirtualPlayback)
+        {
+            return;
+        }
+
+        DeviceCatalog catalog;
+        try
+        {
+            catalog = _catalogProvider();
+        }
+        catch
+        {
+            return;
+        }
+
+        if (!catalog.Playback.Any(device => device.IsLikelyVirtual))
+        {
+            return;
+        }
+
+        RefreshDevices(showToast: false);
+        if (!_hasAnyVirtualPlayback)
+        {
+            return;
+        }
+
+        ApplyQuickDefaults();
+        ShowToast("已检测到虚拟声卡，输出已自动选好。点「开始」就能开播。");
+    }
+
+    private void OpenVbCableSite()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Failed to open the VB-CABLE download page.", exception);
+            ShowToast("打不开浏览器。请手动访问 vb-audio.com/Cable。", isError: true);
+        }
     }
 
     private void ApplyCatalog(DeviceCatalog catalog, string outputId, string systemId, string microphoneId)
@@ -1635,6 +1799,20 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OutputLevel = AudioMath.ToMeterUnit(levels.OutputRms) * 100d;
         IsOutputClipping = levels.OutputPeak >= 0.92f;
 
+        if (!IsEngineRunning && !IsEngineBusy && NeedsVirtualCableSetup)
+        {
+            _setupPollTicks++;
+            if (_setupPollTicks >= 60)
+            {
+                _setupPollTicks = 0;
+                PollForVirtualCable();
+            }
+        }
+        else
+        {
+            _setupPollTicks = 0;
+        }
+
         if (IsEngineRunning && IsApplicationCaptureMode && _systemEnabled && SelectedApplication.ProcessId is uint pid)
         {
             _applicationWatchdogTicks++;
@@ -1708,6 +1886,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                      nameof(EngineState), nameof(IsEngineRunning), nameof(IsEngineBusy),
                      nameof(EngineStateLabel), nameof(EngineHeadline), nameof(EngineSubline),
                      nameof(StartButtonText), nameof(StopButtonText), nameof(CanToggleEngine),
+                     nameof(QuickStartText), nameof(QuickStopText), nameof(HomeHeadline), nameof(HomeSubline),
                      nameof(EngineStateDotBrush), nameof(SidebarStatusText), nameof(SidebarStatusDetail),
                  })
         {
@@ -1723,7 +1902,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                  {
                      nameof(OutputDevice), nameof(HasVirtualOutput), nameof(IsNonVirtualOutput),
                      nameof(HasOutputTarget), nameof(OutputStatusText), nameof(IsSystemRouteInvalid), nameof(CaptureHintText),
-                     nameof(ShowSetupBanner), nameof(OutputChainTitle), nameof(OutputChainDetail),
+                     nameof(ShowSetupBanner), nameof(NeedsVirtualCableSetup), nameof(HomeHeadline), nameof(HomeSubline),
+                     nameof(OutputChainTitle), nameof(OutputChainDetail),
                      nameof(CanToggleEngine), nameof(EngineSubline),
                  })
         {
@@ -1739,7 +1919,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                  {
                      nameof(SystemDevice), nameof(MicrophoneDevice), nameof(IsSystemRouteInvalid),
                      nameof(SelectedApplication), nameof(HasApplicationSource), nameof(ShowApplicationMissingHint),
-                     nameof(EchoTipText),
+                     nameof(EchoTipText), nameof(HomeHeadline), nameof(HomeSubline),
                      nameof(CanToggleEngine), nameof(EngineSubline), nameof(SourceChainTitle),
                      nameof(SourceChainDetail),
                  })
@@ -1758,7 +1938,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                      nameof(SelectedApplication), nameof(HasApplicationSource),
                      nameof(ShowApplicationMissingHint), nameof(EchoTipText), nameof(SystemSourceDescription),
                      nameof(IsSystemRouteInvalid), nameof(SourceChainTitle), nameof(SourceChainDetail),
-                     nameof(CanToggleEngine), nameof(EngineSubline),
+                     nameof(CanToggleEngine), nameof(EngineSubline), nameof(HomeHeadline), nameof(HomeSubline),
                  })
         {
             OnPropertyChanged(propertyName);
@@ -1775,6 +1955,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(VoiceChainDetail));
         OnPropertyChanged(nameof(OutputChainTitle));
         OnPropertyChanged(nameof(OutputChainDetail));
+        OnPropertyChanged(nameof(HomeSubline));
     }
 
     private void NotifyVoiceChanged()
@@ -1813,6 +1994,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                      nameof(OutputDevice), nameof(SystemDevice), nameof(MicrophoneDevice),
                      nameof(HasVirtualOutput), nameof(IsNonVirtualOutput), nameof(HasOutputTarget), nameof(OutputStatusText),
                      nameof(IsSystemRouteInvalid), nameof(CaptureHintText), nameof(ShowSetupBanner),
+                     nameof(NeedsVirtualCableSetup), nameof(HomeHeadline), nameof(HomeSubline),
                      nameof(OutputChainTitle), nameof(OutputChainDetail), nameof(SourceChainTitle),
                      nameof(SourceChainDetail), nameof(SelectedApplication), nameof(HasApplicationSource),
                      nameof(ShowApplicationMissingHint), nameof(IsApplicationCaptureMode),

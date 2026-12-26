@@ -67,35 +67,9 @@
           <TextBlock Text="工作台"
                      Style="{StaticResource EyebrowStyle}"
                      Margin="14,0,0,10" />
-          <ListBox ItemsSource="{Binding NavItems}"
+          <ListBox ItemsSource="{Binding SidebarNavItems}"
                    SelectedItem="{Binding SelectedNavItem, Mode=TwoWay}"
                    Style="{StaticResource NavListBoxStyle}" />
-
-          <Border Margin="2,22,2,0"
-                  CornerRadius="14"
-                  Background="#0E1422"
-                  BorderBrush="#14FFFFFF"
-                  BorderThickness="1"
-                  Padding="14,13">
-            <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE946;"
-                           FontFamily="{StaticResource IconFont}"
-                           FontSize="12"
-                           Foreground="{StaticResource AccentCyanBrush}"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="本地 · 开源 · 零上传"
-                           FontSize="11.5"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           Margin="8,0,0,0" />
-              </StackPanel>
-              <TextBlock Text="声音只在本机流转，不登录账号，也不向云端发送任何音频。"
-                         Style="{StaticResource CaptionStyle}"
-                         Margin="0,7,0,0"
-                         LineHeight="18" />
-            </StackPanel>
-          </Border>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="16,0,16,18">
@@ -221,6 +195,7 @@
         </Grid>
 
         <Grid Grid.Row="1">
+          <views:HomeView Visibility="{Binding CurrentPageKey, Converter={StaticResource PageVisibility}, ConverterParameter=home}" />
           <views:DashboardView Visibility="{Binding CurrentPageKey, Converter={StaticResource PageVisibility}, ConverterParameter=dashboard}" />
           <views:VoiceLabView Visibility="{Binding CurrentPageKey, Converter={StaticResource PageVisibility}, ConverterParameter=voice}" />
           <views:GuideView Visibility="{Binding CurrentPageKey, Converter={StaticResource PageVisibility}, ConverterParameter=guide}" />

@@ -1,0 +1,389 @@
+<UserControl x:Class="Gvfg.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <DataTemplate x:Key="DeviceChoiceTemplate">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Name}"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+        <Border Grid.Column="1"
+                Background="#18FFFFFF"
+                CornerRadius="99"
+                Padding="7,2"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding Badge}"
+                     FontSize="9.5"
+                     Foreground="{StaticResource TextSecondaryBrush}" />
+        </Border>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Margin="28,4,28,22">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Margin="0,0,0,16">
+      <TextBlock Text="把声音带进游戏"
+                 Style="{StaticResource PageTitleStyle}" />
+      <TextBlock Text="不用研究设置：选好声音，点一下开始。"
+                 Style="{StaticResource PageSubtitleStyle}"
+                 Margin="0,6,0,0" />
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.28*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <StackPanel Grid.Column="0">
+        <!-- One primary action -->
+        <Border Style="{StaticResource CardStyle}"
+                Background="{StaticResource HeroBackgroundBrush}"
+                Padding="22,19">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8"
+                       Height="8"
+                       Fill="{Binding EngineStateDotBrush}"
+                       VerticalAlignment="Center" />
+              <TextBlock Text="{Binding EngineStateLabel}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource AccentCyanBrush}"
+                         Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="{Binding HomeHeadline}"
+                       FontFamily="{StaticResource DisplayFont}"
+                       FontSize="25"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0" />
+            <TextBlock Text="{Binding HomeSubline}"
+                       Style="{StaticResource BodyStyle}"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       LineHeight="21"
+                       Margin="0,7,0,0" />
+
+            <StackPanel Margin="0,16,0,0"
+                        Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVis}}">
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource PrimaryButtonStyle}"
+                        Content="打开官方下载"
+                        Command="{Binding OpenVbCableSiteCommand}"
+                        Padding="20,12" />
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Content="已安装，刷新设备"
+                        Command="{Binding RefreshDevicesCommand}"
+                        Margin="10,0,0,0" />
+              </StackPanel>
+              <TextBlock Text="需要运行一次官方安装包（会弹管理员确认）。装完这里会自动识别，不用再配置。"
+                         Style="{StaticResource CaptionStyle}"
+                         TextWrapping="Wrap"
+                         Margin="0,10,0,0" />
+            </StackPanel>
+
+            <StackPanel Margin="0,16,0,0"
+                        Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource InverseBoolToVis}}">
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource PrimaryButtonStyle}"
+                        Content="{Binding QuickStartText}"
+                        Command="{Binding ToggleEngineCommand}"
+                        IsEnabled="{Binding CanToggleEngine}"
+                        MinWidth="138"
+                        Padding="24,14"
+                        FontSize="15"
+                        Visibility="{Binding IsEngineRunning, Converter={StaticResource InverseBoolToVis}}" />
+                <Button Style="{StaticResource DangerButtonStyle}"
+                        Content="{Binding QuickStopText}"
+                        Command="{Binding ToggleEngineCommand}"
+                        MinWidth="138"
+                        Padding="24,14"
+                        FontSize="15"
+                        Visibility="{Binding IsEngineRunning, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="快捷键 Ctrl + Alt + M"
+                           Style="{StaticResource CaptionStyle}"
+                           VerticalAlignment="Center"
+                           Margin="14,0,0,0" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Two obvious inputs: what to play, and your mic -->
+        <Border Style="{StaticResource CardStyle}"
+                Margin="0,14,0,0"
+                Padding="20,16">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="电脑声音"
+                           Style="{StaticResource ItemTitleStyle}"
+                           FontSize="15" />
+                <TextBlock Text="放一首歌或视频，让队友也听见"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+              <CheckBox Grid.Column="1"
+                        Style="{StaticResource ToggleSwitchStyle}"
+                        IsChecked="{Binding SystemEnabled}"
+                        VerticalAlignment="Center"
+                        ToolTip="把电脑里的声音也送进游戏" />
+            </Grid>
+
+            <Grid Margin="0,11,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <RadioButton Grid.Column="0"
+                           Style="{StaticResource SegmentRadioStyle}"
+                           GroupName="HomeCaptureScope"
+                           Content="只录一个应用"
+                           Margin="0,0,6,0"
+                           IsChecked="{Binding IsApplicationCaptureMode, Mode=OneWay}"
+                           IsEnabled="{Binding IsProcessLoopbackSupported}"
+                           Command="{Binding SetCaptureModeCommand}"
+                           CommandParameter="application"
+                           ToolTip="只采集所选应用及子进程的声音，游戏声音不会混进来（Windows 10 2004 及以上）" />
+              <RadioButton Grid.Column="1"
+                           Style="{StaticResource SegmentRadioStyle}"
+                           GroupName="HomeCaptureScope"
+                           Content="整台电脑"
+                           HorizontalAlignment="Left"
+                           IsChecked="{Binding IsDeviceCaptureMode, Mode=OneWay}"
+                           Command="{Binding SetCaptureModeCommand}"
+                           CommandParameter="device"
+                           ToolTip="采集所选播放设备上的全部声音" />
+              <Button Grid.Column="2"
+                      Style="{StaticResource SmallIconButtonStyle}"
+                      Command="{Binding RefreshDevicesCommand}"
+                      ToolTip="刷新设备和应用">
+                <TextBlock Text="&#xE72C;"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="13" />
+              </Button>
+            </Grid>
+
+            <ComboBox Margin="0,8,0,0"
+                      Style="{StaticResource DarkComboBoxStyle}"
+                      ItemsSource="{Binding ApplicationChoices}"
+                      SelectedItem="{Binding SelectedApplication, Mode=TwoWay}"
+                      ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                      Visibility="{Binding IsApplicationCaptureMode, Converter={StaticResource BoolToVis}}"
+                      ToolTip="{Binding SelectedApplication.Detail}" />
+            <ComboBox Margin="0,8,0,0"
+                      Style="{StaticResource DarkComboBoxStyle}"
+                      ItemsSource="{Binding SystemSourceChoices}"
+                      SelectedItem="{Binding SelectedSystemDevice, Mode=TwoWay}"
+                      ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                      Visibility="{Binding IsDeviceCaptureMode, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="先在音乐或浏览器里播放声音，再点刷新选择它。只录这个应用，游戏声音不会混进来。"
+                       Style="{StaticResource CaptionStyle}"
+                       TextWrapping="Wrap"
+                       Margin="0,6,0,0"
+                       Visibility="{Binding IsApplicationCaptureMode, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="会录下这台设备播放的全部声音，包括游戏自己的声音。"
+                       Style="{StaticResource CaptionStyle}"
+                       TextWrapping="Wrap"
+                       Margin="0,6,0,0"
+                       Visibility="{Binding IsDeviceCaptureMode, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="还没有选应用。请先播放声音，再点刷新。"
+                       Style="{StaticResource CaptionStyle}"
+                       Foreground="{StaticResource WarningBrush}"
+                       Margin="0,4,0,0"
+                       Visibility="{Binding ShowApplicationMissingHint, Converter={StaticResource BoolToVis}}" />
+
+            <Border Height="1"
+                    Background="{StaticResource StrokeSoftBrush}"
+                    Margin="0,12,0,12" />
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="麦克风"
+                           Style="{StaticResource ItemTitleStyle}"
+                           FontSize="15" />
+                <TextBlock Text="按游戏里的说话键，队友会听见你的声音"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+              <CheckBox Grid.Column="1"
+                        Style="{StaticResource ToggleSwitchStyle}"
+                        IsChecked="{Binding MicrophoneEnabled}"
+                        VerticalAlignment="Center"
+                        ToolTip="把自己的麦克风也送进游戏" />
+            </Grid>
+            <ComboBox Margin="0,8,0,0"
+                      Style="{StaticResource DarkComboBoxStyle}"
+                      ItemsSource="{Binding MicrophoneChoices}"
+                      SelectedItem="{Binding SelectedMicrophoneDevice, Mode=TwoWay}"
+                      ItemTemplate="{StaticResource DeviceChoiceTemplate}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2">
+        <!-- Voice: choose a voice, not a parameter panel -->
+        <Border Style="{StaticResource CardStyle}" Padding="20,16">
+          <StackPanel>
+            <Grid>
+              <TextBlock Text="声线"
+                         Style="{StaticResource SectionTitleStyle}"
+                         FontSize="16" />
+              <StackPanel Orientation="Horizontal"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center">
+                <TextBlock Text="{Binding VoiceToggleStatusText}"
+                           Style="{StaticResource CaptionStyle}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                          IsChecked="{Binding VoiceChangerEnabled}"
+                          VerticalAlignment="Center"
+                          ToolTip="打开或关闭实时变声" />
+              </StackPanel>
+            </Grid>
+            <Grid Margin="0,12,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Width="48"
+                      Height="48"
+                      CornerRadius="14"
+                      Background="{Binding SelectedPresetSoftBrush}"
+                      BorderBrush="{Binding SelectedPresetBorderBrush}"
+                      BorderThickness="1">
+                <TextBlock Text="{Binding SelectedPresetGlyph}"
+                           FontFamily="{StaticResource DisplayFont}"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1"
+                          Margin="12,0,0,0"
+                          VerticalAlignment="Center">
+                <TextBlock Text="{Binding SelectedPresetName}"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding SelectedPresetTagline}"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,3,0,0"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+
+            <ItemsControl Margin="0,12,0,0"
+                          ItemsSource="{Binding QuickPresetOptions}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource QuickChipButtonStyle}"
+                          Content="{Binding Name}"
+                          Command="{Binding DataContext.SelectVoicePresetCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                          CommandParameter="{Binding Id}"
+                          ToolTip="{Binding Tagline}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Style="{StaticResource AccentGhostButtonStyle}"
+                    Content="全部音色与微调 →"
+                    HorizontalAlignment="Left"
+                    Padding="8,5"
+                    Margin="-8,1,0,0"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="voice" />
+          </StackPanel>
+        </Border>
+
+        <!-- A plain-language summary of what the teammate hears -->
+        <Border Style="{StaticResource CardStyle}"
+                Margin="0,14,0,0"
+                Padding="20,16">
+          <StackPanel>
+            <TextBlock Text="队友会听到"
+                       Style="{StaticResource SectionTitleStyle}"
+                       FontSize="16" />
+            <StackPanel Margin="0,10,0,0">
+              <Grid Margin="0,0,0,7">
+                <TextBlock Text="声音" Style="{StaticResource CaptionStyle}" />
+                <TextBlock Text="{Binding SourceChainTitle}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Right" />
+              </Grid>
+              <Grid Margin="0,0,0,7">
+                <TextBlock Text="声线" Style="{StaticResource CaptionStyle}" />
+                <TextBlock Text="{Binding VoiceChainName}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Right" />
+              </Grid>
+              <Grid>
+                <TextBlock Text="游戏内选择" Style="{StaticResource CaptionStyle}" />
+                <TextBlock Text="{Binding CaptureHintText}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentCyanBrush}"
+                           HorizontalAlignment="Right"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="220" />
+              </Grid>
+            </StackPanel>
+            <ProgressBar Style="{StaticResource MeterBarStyle}"
+                         Value="{Binding OutputLevel, Mode=OneWay}"
+                         Maximum="100"
+                         Margin="0,12,0,0" />
+            <Grid Margin="0,12,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Button Style="{StaticResource SecondaryButtonStyle}"
+                      Content="高级调音"
+                      Command="{Binding NavigateCommand}"
+                      CommandParameter="dashboard" />
+              <Button Grid.Column="1"
+                      Style="{StaticResource GhostButtonStyle}"
+                      Content="使用帮助"
+                      Command="{Binding NavigateCommand}"
+                      CommandParameter="guide" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>
