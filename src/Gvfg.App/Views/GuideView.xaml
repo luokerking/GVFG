@@ -1,0 +1,286 @@
+<UserControl x:Class="Gvfg.App.Views.GuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
+    <ScrollViewer.Resources>
+      <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBarStyle}" />
+    </ScrollViewer.Resources>
+    <StackPanel Margin="28,10,28,34">
+      <Grid Margin="0,0,0,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="三步，让队友听见你的电脑" Style="{StaticResource PageTitleStyle}" />
+          <TextBlock Text="先准备一块虚拟声卡，再选好 GVFG 的输出，最后在游戏里选择虚拟麦克风。设置一次，之后只需点「启动广播」。"
+                     Style="{StaticResource PageSubtitleStyle}"
+                     Margin="0,8,0,0" />
+        </StackPanel>
+        <Button Grid.Column="1"
+                Style="{StaticResource SecondaryButtonStyle}"
+                Content="回到调音台"
+                Command="{Binding NavigateCommand}"
+                CommandParameter="dashboard"
+                VerticalAlignment="Bottom"
+                Margin="18,0,0,4" />
+      </Grid>
+
+      <!-- Three steps -->
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Step 1 -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="21,19" MinHeight="318">
+          <StackPanel>
+            <Grid>
+              <TextBlock Text="STEP 01" Style="{StaticResource EyebrowStyle}" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" />
+              <Border Width="32" Height="32" CornerRadius="10" Background="#1B2E4E" HorizontalAlignment="Right">
+                <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentCyanBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            <TextBlock Text="准备一块虚拟声卡" Style="{StaticResource SectionTitleStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="Windows 不允许普通程序直接创建麦克风。虚拟声卡负责把「播放端」的声音变成「录音端」，游戏才能把它当作麦克风。"
+                       Style="{StaticResource BodyStyle}"
+                       FontSize="12.5"
+                       Margin="0,8,0,0" />
+            <Border Style="{StaticResource InnerPanelStyle}" Margin="0,14,0,0" Padding="12,11">
+              <StackPanel>
+                <TextBlock Text="推荐：VB-CABLE" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="免费、稳定，安装后会出现 CABLE Input 和 CABLE Output 两个端点。"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,4,0,0" />
+              </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+              <Button Style="{StaticResource SecondaryButtonStyle}"
+                      Content="VB-Cable 官网 ↗"
+                      Click="OpenVbCableSite_Click"
+                      Padding="12,8"
+                      FontSize="11.5" />
+              <Button Style="{StaticResource GhostButtonStyle}"
+                      Content="声音设置"
+                      Click="OpenSoundSettings_Click"
+                      Padding="10,8"
+                      FontSize="11.5"
+                      Margin="5,0,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Step 2 -->
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="21,19" MinHeight="318">
+          <StackPanel>
+            <Grid>
+              <TextBlock Text="STEP 02" Style="{StaticResource EyebrowStyle}" Foreground="{StaticResource AccentVioletBrush}" VerticalAlignment="Center" />
+              <Border Width="32" Height="32" CornerRadius="10" Background="#2B2551" HorizontalAlignment="Right">
+                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentVioletBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            <TextBlock Text="在 GVFG 里选好输出" Style="{StaticResource SectionTitleStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="打开调音台的「虚拟麦克风」卡片，把输出设为 CABLE Input。再把「电脑声音」来源设为你平时播放音乐、网页声音的设备。"
+                       Style="{StaticResource BodyStyle}"
+                       FontSize="12.5"
+                       Margin="0,8,0,0" />
+            <Border Style="{StaticResource InnerPanelStyle}" Margin="0,14,0,0" Padding="12,11">
+              <StackPanel>
+                <TextBlock Text="GVFG 的输出" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                <TextBlock Text="CABLE Input (VB-Audio Virtual Cable)"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="打开设备组合提示：点「启动广播」后，顶栏状态应变为「广播中」。"
+                       Style="{StaticResource CaptionStyle}"
+                       Margin="0,12,0,0" />
+          </StackPanel>
+        </Border>
+
+        <!-- Step 3 -->
+        <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="21,19" MinHeight="318">
+          <StackPanel>
+            <Grid>
+              <TextBlock Text="STEP 03" Style="{StaticResource EyebrowStyle}" Foreground="{StaticResource AccentPinkBrush}" VerticalAlignment="Center" />
+              <Border Width="32" Height="32" CornerRadius="10" Background="#30223C" HorizontalAlignment="Right">
+                <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentPinkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            <TextBlock Text="在游戏里选择虚拟麦克风" Style="{StaticResource SectionTitleStyle}" Margin="0,12,0,0" />
+            <TextBlock Text="进入游戏的 设置 → 音频 / 语音 → 语音输入麦克风，选择 CABLE Output。开启按键说话或自由麦后，队友就能听到混合后的声音。"
+                       Style="{StaticResource BodyStyle}"
+                       FontSize="12.5"
+                       Margin="0,8,0,0" />
+            <Border Style="{StaticResource InnerPanelStyle}" Margin="0,14,0,0" Padding="12,11">
+              <StackPanel>
+                <TextBlock Text="游戏内选择" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                <TextBlock Text="CABLE Output (VB-Audio Virtual Cable)"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentCyanBrush}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Input 是 GVFG 往里写，Output 是游戏从里面读。记住这一点就不会选反。"
+                       Style="{StaticResource CaptionStyle}"
+                       Margin="0,12,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Route table + echo warning -->
+      <Grid Margin="0,18,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.05*" />
+          <ColumnDefinition Width="18" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="22,20">
+          <StackPanel>
+            <TextBlock Text="正确接法速查" Style="{StaticResource SectionTitleStyle}" />
+            <TextBlock Text="连接关系很简单：GVFG 往 Input 写，游戏从 Output 读。" Style="{StaticResource CaptionStyle}" Margin="0,4,0,12" />
+
+            <Border CornerRadius="12" Background="#0D1422" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1">
+              <StackPanel>
+                <Grid Margin="14,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*" />
+                    <ColumnDefinition Width="1.45*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="位置" Style="{StaticResource EyebrowStyle}" />
+                  <TextBlock Grid.Column="1" Text="应该选择" Style="{StaticResource EyebrowStyle}" />
+                </Grid>
+                <Border Height="1" Background="{StaticResource StrokeSoftBrush}" />
+                <Grid Margin="14,11">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*" />
+                    <ColumnDefinition Width="1.45*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="GVFG 电脑声音来源" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="音乐实际播放到的设备" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                </Grid>
+                <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,0" />
+                <Grid Margin="14,11">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*" />
+                    <ColumnDefinition Width="1.45*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="GVFG 虚拟麦克风输出" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="CABLE Input" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentVioletBrush}" />
+                </Grid>
+                <Border Height="1" Background="{StaticResource StrokeSoftBrush}" />
+                <Grid Margin="14,11">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*" />
+                    <ColumnDefinition Width="1.45*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="游戏里的语音输入麦克风" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="CABLE Output" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentCyanBrush}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Grid Margin="0,13,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource PillBorderStyle}" Padding="9,4" Background="#171F35" VerticalAlignment="Top">
+                <TextBlock Text="小声说" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+              </Border>
+              <TextBlock Grid.Column="1"
+                         Text="Kook、Discord 等语音软件也能帮你和朋友通话，但它们不能把音乐直接送进任意游戏的麦克风；虚拟声卡加 GVFG 才是游戏内语音的通用解法。"
+                         Style="{StaticResource CaptionStyle}"
+                         Margin="10,1,0,0"
+                         LineHeight="18" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="22,20">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <Border Width="34" Height="34" CornerRadius="11" Background="{StaticResource WarningSoftBrush}">
+                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource WarningBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="避开回声的坑" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="不要把游戏正在使用的输出设备选成「电脑声音来源」。"
+                       Style="{StaticResource BodyStyle}"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       FontWeight="SemiBold"
+                       Margin="0,13,0,0" />
+            <TextBlock Text="电脑声音采集会录下所选播放设备上的所有声音。如果游戏也从那里出声，枪声、脚步和队友的声音都会被送回语音里，形成回声。"
+                       Style="{StaticResource BodyStyle}"
+                       Margin="0,6,0,0" />
+            <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,13,0,11" />
+            <TextBlock Text="现在可以这样避开" Style="{StaticResource EyebrowStyle}" Margin="0,0,0,7" />
+            <TextBlock Text="① 游戏走耳机，音乐走另一个播放设备，再让 GVFG 采集音乐所在的设备。&#x0a;② 只开麦克风变声：关闭「电脑声音」开关。&#x0a;③ 记得给游戏内的麦克风音量留出余量，别让总增益一直顶满。"
+                       Style="{StaticResource BodyStyle}"
+                       FontSize="12.5"
+                       LineHeight="23" />
+            <Border Margin="0,13,0,0" CornerRadius="10" Background="#152840" BorderBrush="#294B73" BorderThickness="1" Padding="11,9">
+              <TextBlock Text="路线图：按应用捕获（只录音乐软件，不录游戏）已在规划中；虚拟声卡驱动也在评估中，目标是把安装压缩成一步。"
+                         Style="{StaticResource CaptionStyle}"
+                         Foreground="#B5D9F6"
+                         LineHeight="18" />
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- FAQ -->
+      <TextBlock Text="遇到问题？" Style="{StaticResource SectionTitleStyle}" Margin="0,22,0,4" />
+      <TextBlock Text="先按下面的顺序排查，大多数问题都能在一分钟内解决。" Style="{StaticResource CaptionStyle}" Margin="0,0,0,11" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="14" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="12" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" Padding="17,14">
+          <StackPanel>
+            <TextBlock Text="队友完全听不到？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="依次确认：顶部状态是「广播中」；虚拟输出是 CABLE Input；游戏里选的是 CABLE Output；麦克风开关和音量没有关掉；Windows 隐私设置允许桌面应用使用麦克风。"
+                       Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="17,14">
+          <StackPanel>
+            <TextBlock Text="有回声、队友听到自己？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="电脑声音来源选到了游戏所在的输出设备。把游戏和音乐分到两个播放设备；或者关闭「电脑声音」，只保留麦克风变声。"
+                       Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardStyle}" Padding="17,14">
+          <StackPanel>
+            <TextBlock Text="有爆音或延迟偏高？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="到设置里把延迟档位改为「稳定 · 60 ms」。蓝牙耳机本身还有额外延迟，能换有线就换有线；必要时把总输出降到 100% 以下。"
+                       Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="17,14">
+          <StackPanel>
+            <TextBlock Text="变声没有效果？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="确认麦克风已启用、顶栏变声开关打开、选中的不是「原声」，并且使用的麦克风与游戏里听到的一致。切换音色后再说一句话试试。"
+                       Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,16 @@
+<Application x:Class="Gvfg.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:Gvfg.App.Converters"
+             ShutdownMode="OnMainWindowClose">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Themes/Controls.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <converters:BooleanToVisibilityConverter x:Key="BoolToVis" />
+      <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
+      <converters:StringEqualsVisibilityConverter x:Key="PageVisibility" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

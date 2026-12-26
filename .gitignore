@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+artifacts/
+dist/
+
+# Local toolchains (portable SDK, test tools)
+.tools/
+
+# IDE state
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Test results
+TestResults/
+coverage/
+*.trx
+
+# Runtime data
+*.log
+*.pid
+
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store

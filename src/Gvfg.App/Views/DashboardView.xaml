@@ -1,0 +1,890 @@
+<UserControl x:Class="Gvfg.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <DataTemplate x:Key="DeviceChoiceTemplate">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Name}"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+        <Border Grid.Column="1"
+                Background="#18FFFFFF"
+                CornerRadius="99"
+                Padding="7,2"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding Badge}"
+                     FontSize="9.5"
+                     Foreground="{StaticResource TextSecondaryBrush}" />
+        </Border>
+      </Grid>
+    </DataTemplate>
+
+    <Style x:Key="ChainNodeStyle" TargetType="Border">
+      <Setter Property="Background" Value="#B310192B" />
+      <Setter Property="BorderBrush" Value="#21FFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="12,11" />
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
+    <ScrollViewer.Resources>
+      <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBarStyle}" />
+    </ScrollViewer.Resources>
+    <StackPanel Margin="28,10,28,34">
+      <!-- Page heading -->
+      <Grid Margin="0,0,0,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="把电脑里的声音，送进游戏麦克风"
+                     Style="{StaticResource PageTitleStyle}" />
+          <TextBlock Text="GVFG 把系统音频、你的声音和实时变声混合成一路虚拟麦克风输入。"
+                     Style="{StaticResource PageSubtitleStyle}"
+                     Margin="0,8,0,0" />
+        </StackPanel>
+        <Border Grid.Column="1"
+                Style="{StaticResource PillBorderStyle}"
+                VerticalAlignment="Bottom"
+                Margin="18,0,0,4"
+                Padding="12,7">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="48 kHz"
+                       FontFamily="{StaticResource MonoFont}"
+                       FontSize="11"
+                       Foreground="{StaticResource AccentCyanBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="· 本地低延迟混音"
+                       FontSize="11"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="6,0,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- First-run / no virtual cable banner -->
+      <Border Margin="0,0,0,16"
+              CornerRadius="16"
+              Background="#231C33"
+              BorderBrush="#453766"
+              BorderThickness="1"
+              Padding="16,13"
+              Visibility="{Binding ShowSetupBanner, Converter={StaticResource BoolToVis}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Width="38"
+                  Height="38"
+                  CornerRadius="12"
+                  Background="#3A2B57"
+                  VerticalAlignment="Center">
+            <TextBlock Text="&#xE7BA;"
+                       FontFamily="{StaticResource IconFont}"
+                       FontSize="16"
+                       Foreground="{StaticResource WarningBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="13,0,16,0" VerticalAlignment="Center">
+            <TextBlock Text="还差一块虚拟声卡"
+                       FontSize="13.5"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="Windows 不会让普通程序直接创建麦克风。安装免费的 VB-CABLE 后，回到 GVFG 把输出设为 CABLE Input 即可。"
+                       Style="{StaticResource CaptionStyle}"
+                       Margin="0,4,0,0" />
+          </StackPanel>
+          <Button Grid.Column="2"
+                  Style="{StaticResource SecondaryButtonStyle}"
+                  Content="查看三步指南"
+                  Command="{Binding NavigateCommand}"
+                  CommandParameter="guide"
+                  VerticalAlignment="Center" />
+          <Button Grid.Column="3"
+                  Style="{StaticResource GhostButtonStyle}"
+                  Content="暂时隐藏"
+                  Command="{Binding DismissSetupBannerCommand}"
+                  FontSize="11.5"
+                  Padding="10,8"
+                  Margin="4,0,0,0"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Signal chain / transport -->
+      <Border Style="{StaticResource CardStyle}"
+              Background="{StaticResource HeroBackgroundBrush}"
+              Padding="23,19">
+        <StackPanel>
+          <Grid>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Ellipse Width="9"
+                       Height="9"
+                       Fill="{Binding EngineStateDotBrush}"
+                       VerticalAlignment="Center" />
+              <TextBlock Text="{Binding EngineStateLabel}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         Margin="8,0,0,0"
+                         VerticalAlignment="Center" />
+              <Border Width="1"
+                      Height="12"
+                      Background="#24FFFFFF"
+                      Margin="11,0,11,0"
+                      VerticalAlignment="Center" />
+              <TextBlock Text="{Binding EngineHeadline}"
+                         FontFamily="{StaticResource DisplayFont}"
+                         FontSize="16.5"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource TextPrimaryBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+              <Border Background="#12FFFFFF"
+                      BorderBrush="#20FFFFFF"
+                      BorderThickness="1"
+                      CornerRadius="7"
+                      Padding="8,5"
+                      Margin="0,0,10,0"
+                      VerticalAlignment="Center">
+                <TextBlock Text="Ctrl + Alt + M"
+                           FontFamily="{StaticResource MonoFont}"
+                           FontSize="10"
+                           Foreground="{StaticResource TextMutedBrush}" />
+              </Border>
+              <Button Style="{StaticResource PrimaryButtonStyle}"
+                      Command="{Binding ToggleEngineCommand}"
+                      IsEnabled="{Binding CanToggleEngine}"
+                      MinWidth="132"
+                      Padding="18,11"
+                      Visibility="{Binding IsEngineRunning, Converter={StaticResource InverseBoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE768;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="11"
+                             VerticalAlignment="Center"
+                             Margin="0,1,8,0" />
+                  <TextBlock Text="{Binding StartButtonText}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Style="{StaticResource DangerButtonStyle}"
+                      Command="{Binding ToggleEngineCommand}"
+                      IsEnabled="{Binding CanToggleEngine}"
+                      MinWidth="132"
+                      Padding="18,11"
+                      Visibility="{Binding IsEngineRunning, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE71A;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="11"
+                             VerticalAlignment="Center"
+                             Margin="0,1,8,0" />
+                  <TextBlock Text="{Binding StopButtonText}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <TextBlock Text="{Binding EngineSubline}"
+                     Style="{StaticResource BodyStyle}"
+                     Margin="0,10,0,0"
+                     MaxWidth="820"
+                     HorizontalAlignment="Left" />
+
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="30" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="30" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="30" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Source -->
+            <Border Grid.Column="0" Style="{StaticResource ChainNodeStyle}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="38" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="38" Height="38" CornerRadius="12" Background="#1B2E4E" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE767;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="15"
+                             Foreground="{StaticResource AccentCyanBrush}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="声音来源" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                  <TextBlock Text="{Binding SourceChainTitle}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,3,0,0"
+                             ToolTip="{Binding SourceChainTitle}" />
+                  <TextBlock Text="{Binding SourceChainDetail}"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="10.5"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,2,0,0" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Path Grid.Column="1"
+                  Data="M 0,8 L 18,8 M 12,2 L 18,8 L 12,14"
+                  Stroke="#50617F"
+                  StrokeThickness="1.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+
+            <!-- Voice -->
+            <Border Grid.Column="2" Style="{StaticResource ChainNodeStyle}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="38" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="38"
+                        Height="38"
+                        CornerRadius="12"
+                        Background="{Binding SelectedPresetSoftBrush}"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding SelectedPresetGlyph}"
+                             FontSize="16"
+                             FontWeight="Bold"
+                             Foreground="{Binding SelectedPresetAccentBrush}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="实时变声" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                  <TextBlock Text="{Binding VoiceChainName}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding VoiceChainDetail}"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="10.5"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,2,0,0"
+                             ToolTip="{Binding VoiceChainDetail}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Path Grid.Column="3"
+                  Data="M 0,8 L 18,8 M 12,2 L 18,8 L 12,14"
+                  Stroke="#50617F"
+                  StrokeThickness="1.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+
+            <!-- Mix -->
+            <Border Grid.Column="4" Style="{StaticResource ChainNodeStyle}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="38" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="38" Height="38" CornerRadius="12" Background="#29234D" VerticalAlignment="Center">
+                  <TextBlock Text="≈"
+                             FontFamily="Segoe UI Symbol"
+                             FontSize="21"
+                             FontWeight="Bold"
+                             Foreground="#B7A7FF"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Margin="0,-4,0,0" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="混合与限幅" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                  <TextBlock Text="48 kHz · 立体声"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Margin="0,3,0,0" />
+                  <TextBlock Text="增益 · 回声 · 防削波"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="10.5"
+                             Margin="0,2,0,0" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Path Grid.Column="5"
+                  Data="M 0,8 L 18,8 M 12,2 L 18,8 L 12,14"
+                  Stroke="#50617F"
+                  StrokeThickness="1.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+
+            <!-- Output -->
+            <Border Grid.Column="6" Padding="12,11" CornerRadius="14" BorderThickness="1">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Background" Value="#B310192B" />
+                  <Setter Property="BorderBrush" Value="#21FFFFFF" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsEngineRunning}" Value="True">
+                      <Setter Property="Background" Value="#B3102827" />
+                      <Setter Property="BorderBrush" Value="#884EE2A5" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="38" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="38" Height="38" CornerRadius="12" Background="#13382F" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE720;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="15"
+                             Foreground="{StaticResource SuccessBrush}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="虚拟麦克风" Style="{StaticResource CaptionStyle}" FontSize="10.5" />
+                  <TextBlock Text="送入游戏"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding OutputChainTitle}"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="10.5"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,2,0,0"
+                             ToolTip="{Binding OutputChainTitle}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Controls -->
+      <Grid Margin="0,18,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.38*" />
+          <ColumnDefinition Width="18" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sources -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="22,20">
+          <StackPanel>
+            <Grid Margin="0,0,0,15">
+              <StackPanel>
+                <TextBlock Text="声音来源" Style="{StaticResource SectionTitleStyle}" />
+                <TextBlock Text="决定队友能听到什么，每一路都可以单独调音。"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,4,0,0" />
+              </StackPanel>
+              <Button HorizontalAlignment="Right"
+                      VerticalAlignment="Top"
+                      Style="{StaticResource SmallIconButtonStyle}"
+                      Command="{Binding RefreshDevicesCommand}"
+                      ToolTip="刷新音频设备列表">
+                <TextBlock Text="&#xE72C;"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="13" />
+              </Button>
+            </Grid>
+
+            <!-- System sound -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="40" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Width="38"
+                      Height="38"
+                      CornerRadius="12"
+                      Background="#1B2E4E"
+                      VerticalAlignment="Top">
+                <TextBlock Text="&#xE767;"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="15"
+                           Foreground="{StaticResource AccentCyanBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="12,0,8,0">
+                <TextBlock Text="电脑声音" Style="{StaticResource ItemTitleStyle}" />
+                <TextBlock Text="捕获所选播放设备的系统声音：音乐、网页、素材。"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="启用"
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                          IsChecked="{Binding SystemEnabled, Mode=TwoWay}"
+                          ToolTip="打开或关闭电脑声音输入" />
+              </StackPanel>
+            </Grid>
+
+            <ComboBox Margin="0,13,0,0"
+                      Style="{StaticResource DarkComboBoxStyle}"
+                      ItemsSource="{Binding SystemSourceChoices}"
+                      SelectedItem="{Binding SelectedSystemDevice, Mode=TwoWay}"
+                      ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                      ToolTip="选择要作为麦克风内容发送的播放设备" />
+
+            <Grid Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="64" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="46" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="电脑音量"
+                         FontSize="11.5"
+                         Foreground="{StaticResource TextMutedBrush}"
+                         VerticalAlignment="Center" />
+              <Slider Grid.Column="1"
+                      Style="{StaticResource DarkSliderStyle}"
+                      Minimum="0"
+                      Maximum="150"
+                      SmallChange="1"
+                      LargeChange="10"
+                      Value="{Binding SystemGainPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Grid.Column="2"
+                         Text="{Binding SystemGainLabel}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+            </Grid>
+            <ProgressBar Style="{StaticResource MeterBarStyle}"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding SystemLevel, Mode=OneWay}"
+                         Margin="0,8,0,0" />
+
+            <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,18,0,16" />
+
+            <!-- Microphone -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="40" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Width="38"
+                      Height="38"
+                      CornerRadius="12"
+                      Background="#30223C"
+                      VerticalAlignment="Top">
+                <TextBlock Text="&#xE720;"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="15"
+                           Foreground="{StaticResource AccentPinkBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="12,0,8,0">
+                <TextBlock Text="麦克风" Style="{StaticResource ItemTitleStyle}" />
+                <TextBlock Text="你的真实声音；打开变声后，在混合前实时处理。"
+                           Style="{StaticResource CaptionStyle}"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="启用"
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                          IsChecked="{Binding MicrophoneEnabled, Mode=TwoWay}"
+                          ToolTip="打开或关闭麦克风输入" />
+              </StackPanel>
+            </Grid>
+
+            <ComboBox Margin="0,13,0,0"
+                      Style="{StaticResource DarkComboBoxStyle}"
+                      ItemsSource="{Binding MicrophoneChoices}"
+                      SelectedItem="{Binding SelectedMicrophoneDevice, Mode=TwoWay}"
+                      ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                      ToolTip="选择要叠加进虚拟麦克风的录音设备" />
+
+            <Grid Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="64" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="46" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="麦克风音量"
+                         FontSize="11.5"
+                         Foreground="{StaticResource TextMutedBrush}"
+                         VerticalAlignment="Center" />
+              <Slider Grid.Column="1"
+                      Style="{StaticResource DarkSliderStyle}"
+                      Minimum="0"
+                      Maximum="150"
+                      SmallChange="1"
+                      LargeChange="10"
+                      Value="{Binding MicrophoneGainPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Grid.Column="2"
+                         Text="{Binding MicrophoneGainLabel}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+            </Grid>
+            <ProgressBar Style="{StaticResource MeterBarStyle}"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding MicrophoneLevel, Mode=OneWay}"
+                         Margin="0,8,0,0" />
+
+            <!-- Loopback route warning -->
+            <Border Margin="0,14,0,0"
+                    CornerRadius="11"
+                    Background="{StaticResource WarningSoftBrush}"
+                    BorderBrush="#55FFC867"
+                    BorderThickness="1"
+                    Padding="11,9"
+                    Visibility="{Binding IsSystemRouteInvalid, Converter={StaticResource BoolToVis}}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="22" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE7BA;"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="13"
+                           Foreground="{StaticResource WarningBrush}"
+                           VerticalAlignment="Top"
+                           Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1"
+                           Text="电脑声音来源和虚拟声卡输出是同一个设备，会把输出再录回来。请更换电脑声音来源。"
+                           Style="{StaticResource CaptionStyle}"
+                           Foreground="#F3D7A1"
+                           LineHeight="19" />
+              </Grid>
+            </Border>
+
+            <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,16,0,12" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="提示：如果电脑声音里混入了游戏声，队友会听到回声。正确做法是按应用或按设备分开声音。"
+                         Style="{StaticResource CaptionStyle}"
+                         LineHeight="18"
+                         Margin="0,0,10,0" />
+              <Button Grid.Column="1"
+                      Style="{StaticResource AccentGhostButtonStyle}"
+                      Content="正确接法 →"
+                      Command="{Binding NavigateCommand}"
+                      CommandParameter="guide"
+                      FontSize="11.5"
+                      Padding="6,4"
+                      VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Right column -->
+        <StackPanel Grid.Column="2">
+          <!-- Voice quick switch -->
+          <Border Style="{StaticResource CardStyle}" Padding="20,18">
+            <StackPanel>
+              <Grid>
+                <StackPanel>
+                  <TextBlock Text="一键变声" Style="{StaticResource SectionTitleStyle}" />
+                  <TextBlock Text="点一下就能换声线，在游戏里也可以按快捷键切换。"
+                             Style="{StaticResource CaptionStyle}"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Style="{StaticResource AccentGhostButtonStyle}"
+                        Content="打开变声工坊 →"
+                        Command="{Binding NavigateCommand}"
+                        CommandParameter="voice"
+                        FontSize="11.5"
+                        Padding="4,2" />
+              </Grid>
+
+              <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="52"
+                        Height="52"
+                        CornerRadius="16"
+                        Background="{Binding SelectedPresetSoftBrush}"
+                        BorderBrush="{Binding SelectedPresetBorderBrush}"
+                        BorderThickness="1">
+                  <TextBlock Text="{Binding SelectedPresetGlyph}"
+                             FontSize="21"
+                             FontWeight="Bold"
+                             Foreground="{Binding SelectedPresetAccentBrush}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="13,0,8,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding SelectedPresetName}"
+                             FontFamily="{StaticResource DisplayFont}"
+                             FontSize="21"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding SelectedPresetTagline}"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="11.5"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,0,0">
+                  <TextBlock Text="{Binding VoiceToggleStatusText}"
+                             FontSize="11"
+                             Foreground="{StaticResource TextSecondaryBrush}"
+                             HorizontalAlignment="Right" />
+                  <CheckBox Style="{StaticResource ToggleSwitchStyle}"
+                            IsChecked="{Binding VoiceChangerEnabled, Mode=TwoWay}"
+                            HorizontalAlignment="Right"
+                            Margin="0,6,0,0"
+                            ToolTip="开启或关闭实时变声" />
+                </StackPanel>
+              </Grid>
+
+              <ItemsControl ItemsSource="{Binding PresetOptions}" Margin="0,14,0,-8">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource QuickChipButtonStyle}"
+                            Content="{Binding Name}"
+                            Command="{Binding DataContext.SelectVoicePresetCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                            CommandParameter="{Binding Id}"
+                            ToolTip="{Binding Tagline}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <Grid Margin="0,7,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <Border Background="#12FFFFFF"
+                          BorderBrush="#20FFFFFF"
+                          BorderThickness="1"
+                          CornerRadius="6"
+                          Padding="7,3"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="Ctrl + Alt + V"
+                               FontFamily="{StaticResource MonoFont}"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                  </Border>
+                  <TextBlock Text="游戏里一键切换下一种音色"
+                             Style="{StaticResource CaptionStyle}"
+                             FontSize="11"
+                             VerticalAlignment="Center"
+                             Margin="8,0,0,0" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Virtual microphone output -->
+          <Border Style="{StaticResource CardStyle}" Padding="20,18" Margin="0,18,0,0">
+            <StackPanel>
+              <Grid>
+                <StackPanel>
+                  <TextBlock Text="虚拟麦克风" Style="{StaticResource SectionTitleStyle}" />
+                  <TextBlock Text="把混好的声音写进一块虚拟声卡的播放端。"
+                             Style="{StaticResource CaptionStyle}"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="99" Padding="10,5" BorderThickness="1">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Background" Value="{StaticResource ChipBackgroundBrush}" />
+                      <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasVirtualOutput}" Value="True">
+                          <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
+                          <Setter Property="BorderBrush" Value="#554EE2A5" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsNonVirtualOutput}" Value="True">
+                          <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
+                          <Setter Property="BorderBrush" Value="#55FFC867" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <TextBlock Text="{Binding OutputStatusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                </Border>
+              </Grid>
+
+              <ComboBox Margin="0,14,0,0"
+                        Style="{StaticResource DarkComboBoxStyle}"
+                        ItemsSource="{Binding OutputChoices}"
+                        SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                        ToolTip="选择虚拟声卡的播放端（例如 CABLE Input）" />
+
+              <Border Margin="0,11,0,0"
+                      CornerRadius="11"
+                      Background="{StaticResource WarningSoftBrush}"
+                      BorderBrush="#55FFC867"
+                      BorderThickness="1"
+                      Padding="11,9"
+                      Visibility="{Binding IsNonVirtualOutput, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="&#xE7BA;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="13"
+                             Foreground="{StaticResource WarningBrush}"
+                             VerticalAlignment="Top"
+                             Margin="0,2,0,0" />
+                  <TextBlock Grid.Column="1"
+                             Text="这个端点看起来不是虚拟声卡。声音会播到它上面，但游戏不会把它当成麦克风。"
+                             Style="{StaticResource CaptionStyle}"
+                             Foreground="#F3D7A1"
+                             LineHeight="19" />
+                </Grid>
+              </Border>
+
+              <Border Style="{StaticResource InnerPanelStyle}"
+                      Margin="0,12,0,0"
+                      Padding="12,11"
+                      Visibility="{Binding HasVirtualOutput, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="游戏内 → 语音输入 / 麦克风，选择"
+                               Style="{StaticResource CaptionStyle}"
+                               FontSize="10.5" />
+                    <TextBlock Text="{Binding CaptureHintText}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentCyanBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1"
+                             Text="&#xE73E;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="17"
+                             Foreground="{StaticResource SuccessBrush}"
+                             VerticalAlignment="Center"
+                             Margin="10,0,2,0" />
+                </Grid>
+              </Border>
+
+              <Border Style="{StaticResource InnerPanelStyle}"
+                      Margin="0,12,0,0"
+                      Padding="12,11"
+                      Visibility="{Binding HasOutputTarget, Converter={StaticResource InverseBoolToVis}}">
+                <TextBlock Text="还没有选择虚拟声卡输出。安装 VB-CABLE 后点上方刷新按钮，再选择 CABLE Input。"
+                           Style="{StaticResource CaptionStyle}"
+                           LineHeight="19" />
+              </Border>
+
+              <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="52" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="46" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="总输出"
+                           FontSize="11.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center" />
+                <Slider Grid.Column="1"
+                        Style="{StaticResource DarkSliderStyle}"
+                        Minimum="0"
+                        Maximum="150"
+                        SmallChange="1"
+                        LargeChange="10"
+                        Value="{Binding MasterGainPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Column="2"
+                           Text="{Binding MasterGainLabel}"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+              </Grid>
+
+              <Grid Margin="0,9,0,0">
+                <TextBlock Text="最终输出电平"
+                           Style="{StaticResource CaptionStyle}"
+                           FontSize="10.5" />
+                <TextBlock Text="CLIP"
+                           FontFamily="{StaticResource MonoFont}"
+                           FontSize="10"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource DangerBrush}"
+                           HorizontalAlignment="Right"
+                           Visibility="{Binding IsOutputClipping, Converter={StaticResource BoolToVis}}" />
+              </Grid>
+              <ProgressBar Style="{StaticResource MeterBarStyle}"
+                           Minimum="0"
+                           Maximum="100"
+                           Value="{Binding OutputLevel, Mode=OneWay}"
+                           Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

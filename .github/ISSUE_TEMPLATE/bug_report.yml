@@ -1,0 +1,53 @@
+name: 问题反馈 / Bug report
+description: 遇到崩溃、无声、回声或设备识别问题时使用
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先看 README 的「已知限制」和软件内「使用指南」。
+        请不要上传包含个人信息、账号或他人声音的录音。
+  - type: input
+    id: version
+    attributes:
+      label: GVFG 版本
+      placeholder: "v0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      placeholder: "Windows 11 23H2 / Windows 10 22H2，版本号可在 winver 查看"
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: 虚拟声卡与音频设备
+      placeholder: "VB-CABLE 1.1.3.7；耳机 HyperX；麦克风 Realtek 阵列"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 请写清操作步骤、期望结果与实际结果。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 诊断日志或报错信息（可选）
+      description: "日志位置通常在 %APPDATA%\\GVFG\\gvfg.log。分享前请自行检查是否包含敏感信息。"
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已确认正在使用虚拟声卡（如 CABLE Input / CABLE Output），而不是普通扬声器
+          required: true
+        - label: 我已尝试关闭 GVFG 再打开，并刷新了设备列表
+          required: true

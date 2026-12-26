@@ -1,0 +1,6 @@
+<Project>
+  <!-- Keep local developer builds friendly when the repository lives on a slow or synced drive. -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>
