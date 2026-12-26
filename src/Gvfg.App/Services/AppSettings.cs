@@ -9,6 +9,13 @@ public sealed class AppSettings
 
     public string? MicrophoneDeviceId { get; set; }
 
+    /// <summary>"PlaybackDevice" (whole endpoint) or "Application" (process-tree loopback).</summary>
+    public string SystemCaptureMode { get; set; } = "PlaybackDevice";
+
+    public uint? SystemApplicationProcessId { get; set; }
+
+    public string? SystemApplicationProcessName { get; set; }
+
     public bool SystemEnabled { get; set; }
 
     public double SystemGainPercent { get; set; } = 85;

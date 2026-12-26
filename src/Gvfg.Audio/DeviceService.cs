@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 
 namespace Gvfg.Audio;
 
@@ -170,4 +172,140 @@ public sealed class DeviceService
 
         return isLikelyVirtual || IsLikelyVirtual(name) ? name : null;
     }
+
+    /// <summary>
+    /// Lists applications that can be chosen as a process-loopback source. The list is the union of
+    /// processes with active audio sessions (marked as "playing") and running windowed applications.
+    /// The current process and system-sounds sessions are excluded.
+    /// </summary>
+    public IReadOnlyList<AudioApplicationInfo> GetAudioApplications()
+    {
+        uint ownProcessId = (uint)Environment.ProcessId;
+        Dictionary<uint, ApplicationAccumulator> applications = new();
+
+        try
+        {
+            using MMDeviceEnumerator enumerator = new();
+            foreach (MMDevice device in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+            {
+                try
+                {
+                    using AudioSessionManager sessionManager = device.AudioSessionManager;
+                    using SessionCollection sessions = sessionManager.Sessions;
+                    for (int i = 0; i < sessions.Count; i++)
+                    {
+                        try
+                        {
+                            using AudioSessionControl session = sessions[i];
+                            if (session.State != AudioSessionState.AudioSessionStateActive || session.IsSystemSoundsSession)
+                            {
+                                continue;
+                            }
+
+                            uint processId = session.GetProcessID;
+                            if (processId != 0)
+                            {
+                                AddApplication(applications, processId, ownProcessId, isPlaying: true);
+                            }
+                        }
+                        catch
+                        {
+                            // A session can disappear while enumerating; skip it.
+                        }
+                    }
+                }
+                catch
+                {
+                    // Some endpoints expose no session manager; ignore them.
+                }
+                finally
+                {
+                    device.Dispose();
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to the windowed-process list below.
+        }
+
+        try
+        {
+            foreach (Process process in Process.GetProcesses())
+            {
+                try
+                {
+                    if ((uint)process.Id == ownProcessId || process.SessionId == 0)
+                    {
+                        continue;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(process.MainWindowTitle))
+                    {
+                        AddApplication(applications, (uint)process.Id, ownProcessId, isPlaying: false);
+                    }
+                }
+                catch
+                {
+                    // Processes can exit or deny access between calls.
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+        }
+        catch
+        {
+            // Return whatever was found above.
+        }
+
+        return applications
+            .Select(pair => new AudioApplicationInfo(
+                pair.Key,
+                pair.Value.DisplayName,
+                pair.Value.ProcessName,
+                pair.Value.IsPlaying))
+            .OrderByDescending(app => app.IsPlaying)
+            .ThenBy(app => app.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(app => app.ProcessId)
+            .ToList();
+    }
+
+    private static void AddApplication(
+        Dictionary<uint, ApplicationAccumulator> applications,
+        uint processId,
+        uint ownProcessId,
+        bool isPlaying)
+    {
+        if (processId == 0 || processId == ownProcessId)
+        {
+            return;
+        }
+
+        if (applications.TryGetValue(processId, out ApplicationAccumulator? existing))
+        {
+            if (isPlaying && !existing.IsPlaying)
+            {
+                applications[processId] = existing with { IsPlaying = true };
+            }
+
+            return;
+        }
+
+        try
+        {
+            using Process process = Process.GetProcessById((int)processId);
+            string processName = process.ProcessName;
+            string title = process.MainWindowTitle;
+            string displayName = string.IsNullOrWhiteSpace(title) ? processName : title.Trim();
+            applications[processId] = new ApplicationAccumulator(displayName, processName, isPlaying);
+        }
+        catch
+        {
+            // The process exited before its information could be read.
+        }
+    }
+
+    private sealed record ApplicationAccumulator(string DisplayName, string ProcessName, bool IsPlaying);
 }

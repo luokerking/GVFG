@@ -98,7 +98,7 @@ public sealed class VoiceFxSampleProvider : ISampleProvider
         }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         lock (_gate)
         {
@@ -106,16 +106,16 @@ public sealed class VoiceFxSampleProvider : ISampleProvider
 
             if (!_active)
             {
-                return _source.Read(buffer, offset, count);
+                return _source.Read(buffer);
             }
 
             int samplesRead = _pitchActive && _pitchShifter is not null
-                ? _pitchShifter.Read(buffer, offset, count)
-                : _source.Read(buffer, offset, count);
+                ? _pitchShifter.Read(buffer)
+                : _source.Read(buffer);
 
             for (int i = 0; i < samplesRead; i++)
             {
-                buffer[offset + i] = ProcessSample(buffer[offset + i]);
+                buffer[i] = ProcessSample(buffer[i]);
             }
 
             return samplesRead;

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -17,6 +18,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly AudioEngine _engine;
     private readonly DeviceService _deviceService;
     private readonly Func<DeviceCatalog> _catalogProvider;
+    private readonly Func<IReadOnlyList<AudioApplicationInfo>> _applicationProvider;
     private readonly SettingsService _settingsService;
     private readonly DispatcherTimer _meterTimer;
     private readonly DispatcherTimer _toastTimer;
@@ -36,6 +38,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private DeviceChoice _selectedMicrophoneDevice;
     private DeviceChoice _selectedOutputDevice;
     private bool _hasAnyVirtualPlayback;
+    private ApplicationChoice _selectedApplication;
+    private SystemAudioCaptureMode _systemCaptureMode = SystemAudioCaptureMode.PlaybackDevice;
 
     private bool _systemEnabled;
     private double _systemGainPercent = 85d;
@@ -63,6 +67,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _toastMessage = string.Empty;
     private bool _toastIsError;
     private bool _isToastVisible;
+    private int _applicationWatchdogTicks;
+    private uint? _applicationExitNotifiedFor;
 
     public MainViewModel()
         : this(new AudioEngine(), new DeviceService(), new SettingsService())
@@ -73,12 +79,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         AudioEngine engine,
         DeviceService deviceService,
         SettingsService settingsService,
-        Func<DeviceCatalog>? catalogProvider = null)
+        Func<DeviceCatalog>? catalogProvider = null,
+        Func<IReadOnlyList<AudioApplicationInfo>>? applicationProvider = null)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
         _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _catalogProvider = catalogProvider ?? deviceService.GetCatalog;
+        _applicationProvider = applicationProvider ?? deviceService.GetAudioApplications;
 
         NavItems =
         [
@@ -100,6 +108,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _selectedSystemDevice = DeviceChoice.None("不采集电脑声音");
         _selectedMicrophoneDevice = DeviceChoice.None("不使用麦克风");
         _selectedOutputDevice = DeviceChoice.None("选择虚拟声卡播放端…");
+        _selectedApplication = ApplicationChoice.None("选择要捕获的应用…");
 
         PresetOptions = new ObservableCollection<PresetOption>(
             VoicePresetCatalog.All.Select(preset => new PresetOption(preset)));
@@ -109,6 +118,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectVoicePresetCommand = new RelayCommand(parameter => SelectVoicePresetById(parameter as string));
         NavigateCommand = new RelayCommand(parameter => Navigate(parameter as string));
         RefreshDevicesCommand = new RelayCommand(() => RefreshDevices(showToast: true));
+        RefreshApplicationsCommand = new RelayCommand(() => RefreshApplications(showToast: true));
+        SetCaptureModeCommand = new RelayCommand(parameter => SetSystemCaptureMode(parameter as string));
         DismissSetupBannerCommand = new RelayCommand(DismissSetupBanner);
         ResetTuningCommand = new RelayCommand(ResetTuning);
         ResetPreferencesCommand = new RelayCommand(ResetPreferences);
@@ -162,15 +173,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CycleShortcutLabel => GlobalHotkeyService.CycleShortcutLabel;
 
-    public string FooterVersionText => "v0.1.0 · MIT";
+    public string FooterVersionText => "v0.2.0 · MIT";
 
-    public string AppVersionText => "0.1.0";
+    public string AppVersionText => "0.2.0";
 
     public string SettingsLocationText => _settingsService.DirectoryPath;
 
     public RelayCommand NavigateCommand { get; }
 
     public RelayCommand RefreshDevicesCommand { get; }
+
+    public RelayCommand RefreshApplicationsCommand { get; }
+
+    public RelayCommand SetCaptureModeCommand { get; }
 
     public RelayCommand DismissSetupBannerCommand { get; }
 
@@ -183,6 +198,45 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<DeviceChoice> MicrophoneChoices { get; } = [];
 
     public ObservableCollection<DeviceChoice> OutputChoices { get; } = [];
+
+    public ObservableCollection<ApplicationChoice> ApplicationChoices { get; } = [];
+
+    public ApplicationChoice SelectedApplication
+    {
+        get => _selectedApplication;
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedApplication, value))
+            {
+                return;
+            }
+
+            NotifyInputSelectionChanged();
+            ScheduleSave();
+            if (IsApplicationCaptureMode)
+            {
+                TriggerDeviceChangeRestartIfNeeded();
+            }
+        }
+    }
+
+    public bool IsProcessLoopbackSupported => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041);
+
+    public bool IsApplicationCaptureMode => _systemCaptureMode == SystemAudioCaptureMode.Application;
+
+    public bool IsDeviceCaptureMode => !IsApplicationCaptureMode;
+
+    public bool HasApplicationSource => _selectedApplication.ProcessId is not null;
+
+    public bool ShowApplicationMissingHint => IsApplicationCaptureMode && !HasApplicationSource;
+
+    public string EchoTipText => IsApplicationCaptureMode
+        ? "当前只采集所选应用（含子进程）的声音。游戏自己的声音不会被带回虚拟麦克风，适合一边打游戏一边放歌。"
+        : "提示：整台播放设备的声音都会进虚拟麦克风，游戏若也在该设备出声就会带上回声。换成「指定应用」可避免。";
+
+    public string SystemSourceDescription => IsApplicationCaptureMode
+        ? "只采集所选应用的声音，游戏与系统提示音不会混进来。"
+        : "捕获所选播放设备的系统声音：音乐、网页、素材。";
 
     public DeviceChoice SelectedSystemDevice
     {
@@ -247,6 +301,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string OutputStatusText => HasVirtualOutput ? "已就绪" : HasOutputTarget ? "非虚拟声卡" : "未设置";
 
     public bool IsSystemRouteInvalid =>
+        IsDeviceCaptureMode &&
         SystemDevice is not null &&
         OutputDevice is not null &&
         string.Equals(SystemDevice.Id, OutputDevice.Id, StringComparison.OrdinalIgnoreCase);
@@ -391,9 +446,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             var parts = new List<string>(2);
-            if (_systemEnabled && SystemDevice is not null)
+            if (_systemEnabled && HasSelectedSystemSource)
             {
-                parts.Add("电脑声音");
+                parts.Add(IsApplicationCaptureMode ? "指定应用" : "电脑声音");
             }
 
             if (_microphoneEnabled && MicrophoneDevice is not null)
@@ -410,7 +465,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             int count = 0;
-            if (_systemEnabled && SystemDevice is not null)
+            if (_systemEnabled && HasSelectedSystemSource)
             {
                 count++;
             }
@@ -423,6 +478,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return count == 0 ? "在下方打开来源开关" : $"{count} 路输入 · 48 kHz";
         }
     }
+
+    private bool HasSelectedSystemSource =>
+        IsApplicationCaptureMode ? HasApplicationSource : SystemDevice is not null;
 
     // ---------------------------------------------------------------------
     // Voice presets and tuning
@@ -673,6 +731,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         ? "音频链路中断，请检查设备选择后重试。"
                         : _engine.LastError;
                 default:
+                    if (IsApplicationCaptureMode && !HasApplicationSource)
+                    {
+                        return HasOutputTarget
+                            ? "还没有选择要捕获的应用。到「电脑声音」里选择一个应用，或刷新应用列表。"
+                            : "还没有选择虚拟麦克风输出。先看下面的三步上手指南。";
+                    }
+
                     return HasOutputTarget
                         ? (HasVirtualOutput
                             ? "点击「启动广播」，再在游戏里选择虚拟麦克风即可开麦。"
@@ -694,7 +759,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool CanToggleEngine =>
         _engine.State is not (EngineState.Starting or EngineState.Stopping) &&
-        (IsEngineRunning || (OutputDevice is not null && !IsSystemRouteInvalid));
+        (IsEngineRunning ||
+         (OutputDevice is not null &&
+          (IsApplicationCaptureMode ? HasApplicationSource : !IsSystemRouteInvalid)));
 
     public SolidColorBrush EngineStateDotBrush => _engine.State switch
     {
@@ -834,6 +901,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             .OrderBy(option => Math.Abs(option.Milliseconds - settings.LatencyMilliseconds))
             .First();
 
+        _systemCaptureMode =
+            IsProcessLoopbackSupported &&
+            string.Equals(settings.SystemCaptureMode, "Application", StringComparison.OrdinalIgnoreCase)
+                ? SystemAudioCaptureMode.Application
+                : SystemAudioCaptureMode.PlaybackDevice;
+        IReadOnlyList<AudioApplicationInfo> applications = SafeGetApplications();
+        PopulateApplicationChoices(
+            applications,
+            settings.SystemApplicationProcessId,
+            settings.SystemApplicationProcessName,
+            chooseDefaultIfMissing: _systemCaptureMode == SystemAudioCaptureMode.Application);
+
         DeviceCatalog catalog = _catalogProvider();
 
         string outputId = ResolveOutputId(catalog, settings.OutputDeviceId);
@@ -850,6 +929,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyCatalog(DeviceCatalog catalog, string outputId, string systemId, string microphoneId)
     {
+        bool previousSuppression = _suppressDeviceRestart;
         _suppressDeviceRestart = true;
         try
         {
@@ -885,7 +965,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            _suppressDeviceRestart = false;
+            _suppressDeviceRestart = previousSuppression;
         }
 
         NotifyAllDeviceDerived();
@@ -901,6 +981,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string oldOutput = SelectedOutputDevice.Id;
         string oldSystem = SelectedSystemDevice.Id;
         string oldMicrophone = SelectedMicrophoneDevice.Id;
+        string oldApplication = SelectedApplication.Id;
+        bool previousSuppression = _suppressDeviceRestart;
+        _suppressDeviceRestart = true;
 
         try
         {
@@ -909,21 +992,173 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string systemId = ResolveSystemId(catalog, oldSystem, outputId);
             string microphoneId = ResolveMicrophoneId(catalog, oldMicrophone);
             ApplyCatalog(catalog, outputId, systemId, microphoneId);
-
-            if (showToast)
-            {
-                ShowToast("设备列表已刷新。");
-            }
-
-            if (_initialized && (oldOutput != outputId || oldSystem != systemId || oldMicrophone != microphoneId))
-            {
-                TriggerDeviceChangeRestartIfNeeded();
-            }
+            IReadOnlyList<AudioApplicationInfo> applications = SafeGetApplications();
+            PopulateApplicationChoices(
+                applications,
+                SelectedApplication.ProcessId,
+                SelectedApplication.ProcessName,
+                chooseDefaultIfMissing: IsApplicationCaptureMode && oldApplication == ApplicationChoice.NoneId);
         }
         catch (Exception exception)
         {
             ShowToast($"刷新设备失败：{exception.Message}", isError: true);
+            return;
         }
+        finally
+        {
+            _suppressDeviceRestart = previousSuppression;
+        }
+
+        NotifyAllDeviceDerived();
+        NotifyChainChanged();
+        if (showToast)
+        {
+            ShowToast("设备与应用列表已刷新。");
+        }
+
+        if (_initialized &&
+            (oldOutput != SelectedOutputDevice.Id ||
+             oldSystem != SelectedSystemDevice.Id ||
+             oldMicrophone != SelectedMicrophoneDevice.Id ||
+             (IsApplicationCaptureMode && oldApplication != SelectedApplication.Id)))
+        {
+            TriggerDeviceChangeRestartIfNeeded();
+        }
+    }
+
+    private void RefreshApplications(bool showToast)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        string oldApplication = SelectedApplication.Id;
+        uint? preferredProcessId = SelectedApplication.ProcessId;
+        string? preferredProcessName = SelectedApplication.ProcessName;
+        bool previousSuppression = _suppressDeviceRestart;
+        _suppressDeviceRestart = true;
+        try
+        {
+            IReadOnlyList<AudioApplicationInfo> applications = SafeGetApplications();
+            PopulateApplicationChoices(
+                applications,
+                preferredProcessId,
+                preferredProcessName,
+                chooseDefaultIfMissing: IsApplicationCaptureMode && oldApplication == ApplicationChoice.NoneId);
+        }
+        finally
+        {
+            _suppressDeviceRestart = previousSuppression;
+        }
+
+        NotifyInputSelectionChanged();
+        NotifyChainChanged();
+        if (showToast)
+        {
+            if (ApplicationChoices.Count <= 1)
+            {
+                ShowToast(
+                    "没有发现可捕获的应用。请先让音乐或视频程序开始播放，再点刷新。",
+                    isError: IsApplicationCaptureMode);
+            }
+            else
+            {
+                ShowToast("应用列表已刷新。");
+            }
+        }
+
+        if (_initialized && IsApplicationCaptureMode && oldApplication != SelectedApplication.Id)
+        {
+            TriggerDeviceChangeRestartIfNeeded();
+        }
+    }
+
+    private void SetSystemCaptureMode(string? mode)
+    {
+        SystemAudioCaptureMode requested =
+            IsProcessLoopbackSupported &&
+            string.Equals(mode, "application", StringComparison.OrdinalIgnoreCase)
+                ? SystemAudioCaptureMode.Application
+                : SystemAudioCaptureMode.PlaybackDevice;
+        if (requested == _systemCaptureMode)
+        {
+            return;
+        }
+
+        _systemCaptureMode = requested;
+        bool previousSuppression = _suppressDeviceRestart;
+        _suppressDeviceRestart = true;
+        try
+        {
+            if (requested == SystemAudioCaptureMode.Application && !HasApplicationSource)
+            {
+                IReadOnlyList<AudioApplicationInfo> applications = SafeGetApplications();
+                PopulateApplicationChoices(
+                    applications,
+                    SelectedApplication.ProcessId,
+                    SelectedApplication.ProcessName,
+                    chooseDefaultIfMissing: true);
+            }
+        }
+        finally
+        {
+            _suppressDeviceRestart = previousSuppression;
+        }
+
+        NotifyCaptureModeChanged();
+        ScheduleSave();
+        TriggerDeviceChangeRestartIfNeeded();
+    }
+
+    private IReadOnlyList<AudioApplicationInfo> SafeGetApplications()
+    {
+        try
+        {
+            return _applicationProvider() ?? [];
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Failed to enumerate applications for process loopback.", exception);
+            return [];
+        }
+    }
+
+    private void PopulateApplicationChoices(
+        IReadOnlyList<AudioApplicationInfo> applications,
+        uint? preferredProcessId,
+        string? preferredProcessName,
+        bool chooseDefaultIfMissing)
+    {
+        List<ApplicationChoice> choices = [ApplicationChoice.None("选择要捕获的应用…")];
+        choices.AddRange(applications.Select(ApplicationChoice.From));
+
+        ApplicationChoice? selected = null;
+        if (preferredProcessId is uint processId)
+        {
+            selected = choices.FirstOrDefault(choice => choice.ProcessId == processId);
+        }
+
+        if (selected is null && !string.IsNullOrWhiteSpace(preferredProcessName))
+        {
+            selected = choices.FirstOrDefault(choice =>
+                !choice.IsPlaceholder &&
+                string.Equals(choice.ProcessName, preferredProcessName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (chooseDefaultIfMissing && (selected is null || selected.IsPlaceholder))
+        {
+            selected = choices.FirstOrDefault(choice => !choice.IsPlaceholder) ?? choices[0];
+        }
+
+        selected ??= choices[0];
+        ApplicationChoices.Clear();
+        foreach (ApplicationChoice choice in choices)
+        {
+            ApplicationChoices.Add(choice);
+        }
+
+        SelectedApplication = ApplicationChoices.FirstOrDefault(choice => choice.Id == selected.Id) ?? ApplicationChoices[0];
     }
 
     private static string ResolveOutputId(DeviceCatalog catalog, string? preferred)
@@ -988,6 +1223,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OutputDeviceId = SelectedOutputDevice.Id,
             SystemDeviceId = SelectedSystemDevice.Id,
             MicrophoneDeviceId = SelectedMicrophoneDevice.Id,
+            SystemCaptureMode = IsApplicationCaptureMode ? "Application" : "PlaybackDevice",
+            SystemApplicationProcessId = SelectedApplication.ProcessId,
+            SystemApplicationProcessName = SelectedApplication.ProcessName,
             SystemEnabled = _systemEnabled,
             SystemGainPercent = _systemGainPercent,
             MicrophoneEnabled = _microphoneEnabled,
@@ -1130,9 +1368,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         return new AudioEngineOptions(
             OutputDeviceId: OutputDevice?.Id ?? string.Empty,
-            SystemPlaybackDeviceId: SystemDevice?.Id,
+            SystemPlaybackDeviceId: IsApplicationCaptureMode ? null : SystemDevice?.Id,
             MicrophoneDeviceId: MicrophoneDevice?.Id,
-            LatencyMilliseconds: _selectedLatencyOption.Milliseconds);
+            LatencyMilliseconds: _selectedLatencyOption.Milliseconds,
+            SystemCaptureMode: IsApplicationCaptureMode
+                ? SystemAudioCaptureMode.Application
+                : SystemAudioCaptureMode.PlaybackDevice,
+            SystemProcessId: IsApplicationCaptureMode ? SelectedApplication.ProcessId : null);
     }
 
     private void ApplyRuntimeSettings()
@@ -1219,6 +1461,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     return;
                 }
 
+                if (IsApplicationCaptureMode && !HasApplicationSource)
+                {
+                    ShowToast("还没有选择要捕获的应用。到「电脑声音」里选择一个应用，或刷新应用列表。", isError: true);
+                    return;
+                }
+
                 try
                 {
                     await _engine.StartAsync(BuildOptions(), BuildRuntime());
@@ -1274,9 +1522,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try
             {
                 await _engine.StopAsync();
-                if (OutputDevice is null || IsSystemRouteInvalid)
+                if (OutputDevice is null || IsSystemRouteInvalid || (IsApplicationCaptureMode && !HasApplicationSource))
                 {
-                    ShowToast("设备选择已变更，广播已停止。请检查输出设备和电脑声音来源。", isError: true);
+                    ShowToast("设备或捕获来源已变更，广播已停止。请检查输出与电脑声音设置。", isError: true);
                     return;
                 }
 
@@ -1386,6 +1634,45 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         MicrophoneLevel = AudioMath.ToMeterUnit(levels.MicrophoneRms) * 100d;
         OutputLevel = AudioMath.ToMeterUnit(levels.OutputRms) * 100d;
         IsOutputClipping = levels.OutputPeak >= 0.92f;
+
+        if (IsEngineRunning && IsApplicationCaptureMode && _systemEnabled && SelectedApplication.ProcessId is uint pid)
+        {
+            _applicationWatchdogTicks++;
+            if (_applicationWatchdogTicks >= 60)
+            {
+                _applicationWatchdogTicks = 0;
+                bool alive = IsProcessAlive(pid);
+                if (!alive && _applicationExitNotifiedFor != pid)
+                {
+                    _applicationExitNotifiedFor = pid;
+                    ShowToast(
+                        $"所选应用「{SelectedApplication.Name}」已退出，电脑声音现在是静音。请刷新应用列表并选择另一个应用，或停止广播。",
+                        isError: true);
+                }
+                else if (alive)
+                {
+                    _applicationExitNotifiedFor = null;
+                }
+            }
+        }
+        else
+        {
+            _applicationWatchdogTicks = 0;
+            _applicationExitNotifiedFor = null;
+        }
+    }
+
+    private static bool IsProcessAlive(uint processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById((int)processId);
+            return !process.HasExited;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void DismissSetupBanner()
@@ -1451,8 +1738,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         foreach (string propertyName in new[]
                  {
                      nameof(SystemDevice), nameof(MicrophoneDevice), nameof(IsSystemRouteInvalid),
+                     nameof(SelectedApplication), nameof(HasApplicationSource), nameof(ShowApplicationMissingHint),
+                     nameof(EchoTipText),
                      nameof(CanToggleEngine), nameof(EngineSubline), nameof(SourceChainTitle),
                      nameof(SourceChainDetail),
+                 })
+        {
+            OnPropertyChanged(propertyName);
+        }
+
+        ToggleEngineCommand.RaiseCanExecuteChanged();
+    }
+
+    private void NotifyCaptureModeChanged()
+    {
+        foreach (string propertyName in new[]
+                 {
+                     nameof(IsApplicationCaptureMode), nameof(IsDeviceCaptureMode),
+                     nameof(SelectedApplication), nameof(HasApplicationSource),
+                     nameof(ShowApplicationMissingHint), nameof(EchoTipText), nameof(SystemSourceDescription),
+                     nameof(IsSystemRouteInvalid), nameof(SourceChainTitle), nameof(SourceChainDetail),
+                     nameof(CanToggleEngine), nameof(EngineSubline),
                  })
         {
             OnPropertyChanged(propertyName);
@@ -1508,7 +1814,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                      nameof(HasVirtualOutput), nameof(IsNonVirtualOutput), nameof(HasOutputTarget), nameof(OutputStatusText),
                      nameof(IsSystemRouteInvalid), nameof(CaptureHintText), nameof(ShowSetupBanner),
                      nameof(OutputChainTitle), nameof(OutputChainDetail), nameof(SourceChainTitle),
-                     nameof(SourceChainDetail), nameof(CanToggleEngine), nameof(EngineSubline),
+                     nameof(SourceChainDetail), nameof(SelectedApplication), nameof(HasApplicationSource),
+                     nameof(ShowApplicationMissingHint), nameof(IsApplicationCaptureMode),
+                     nameof(IsDeviceCaptureMode), nameof(IsProcessLoopbackSupported), nameof(EchoTipText),
+                     nameof(SystemSourceDescription),
+                     nameof(CanToggleEngine), nameof(EngineSubline),
                  })
         {
             OnPropertyChanged(propertyName);

@@ -1,7 +1,6 @@
 using Gvfg.Audio;
 using Gvfg.Core.Audio;
 using NAudio.Wave;
-using System.Reflection;
 
 namespace Gvfg.Core.Tests;
 
@@ -126,7 +125,7 @@ internal static class AudioTests
         byte[] buffer = new byte[960 * sizeof(float) + 3];
         Array.Fill(buffer, (byte)0xAA);
 
-        int read = provider.Read(buffer, 0, buffer.Length);
+        int read = provider.Read(buffer);
 
         Assert.Equal(buffer.Length, read);
         Assert.Equal(48_000, provider.WaveFormat.SampleRate);
@@ -150,18 +149,31 @@ internal static class AudioTests
     }
 
     [Test]
-    public static void WaveFormatHelpers_StandardisesExtensibleFloat()
+    public static void AudioEngine_ApplicationCaptureWithoutProcessFailsFast()
     {
-        WaveFormatExtensible extensible = new(48_000, 32, 2);
-        FieldInfo? subFormat = typeof(WaveFormatExtensible).GetField("subFormat", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.True(subFormat is not null, "NAudio layout changed: could not locate WaveFormatExtensible.subFormat.");
-        subFormat!.SetValue(extensible, new Guid("00000003-0000-0010-8000-00aa00389b71"));
-        WaveFormat standard = WaveFormatHelpers.ToStandardFormat(extensible);
+        using AudioEngine engine = new();
+        AudioEngineException? caught = null;
+        try
+        {
+            engine.StartAsync(
+                    new AudioEngineOptions(
+                        "unused-output",
+                        null,
+                        null,
+                        30,
+                        SystemAudioCaptureMode.Application,
+                        SystemProcessId: null),
+                    RuntimeAudioSettings.Default)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch (AudioEngineException exception)
+        {
+            caught = exception;
+        }
 
-        Assert.Equal(WaveFormatEncoding.IeeeFloat, standard.Encoding);
-        Assert.Equal(48_000, standard.SampleRate);
-        Assert.Equal(2, standard.Channels);
-        Assert.Equal(32, standard.BitsPerSample);
+        Assert.True(caught is not null, "Application capture without a process ID should fail before touching devices.");
+        Assert.True(caught!.Message.Contains("应用"), "Error should point the user at selecting an application.");
     }
 
     private static AudioMixer CreateMixer(

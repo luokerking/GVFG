@@ -209,7 +209,7 @@
                 </Border>
               </WrapPanel>
               <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,9,0,12" />
-              <TextBlock Text="项目以 MIT License 免费开放，欢迎提交问题、音色预设和改进。虚拟声卡驱动与按应用音频捕获已列入路线图，后续会把安装再简化一步。"
+              <TextBlock Text="项目以 MIT License 免费开放，欢迎提交问题、音色预设和改进。下一步是内置音频素材、可自定义快捷键，以及自研虚拟声卡驱动的可行性评估。"
                          Style="{StaticResource CaptionStyle}"
                          LineHeight="19" />
               <TextBlock Text="© 2026 GVFG Contributors"

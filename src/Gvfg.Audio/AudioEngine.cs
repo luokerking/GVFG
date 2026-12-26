@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Gvfg.Core.Audio;
 using NAudio.CoreAudioApi;
@@ -8,12 +9,14 @@ namespace Gvfg.Audio;
 
 /// <summary>
 /// Coordinates the complete audio graph:
-/// selected playback endpoint (loopback) + microphone -> voice FX -> mix -> virtual cable playback endpoint.
+/// system audio source (device loopback or process-tree loopback) + microphone
+/// -> voice FX -> mix -> virtual cable playback endpoint.
 /// </summary>
 public sealed class AudioEngine : IDisposable
 {
     private const int MinimumLatencyMs = 10;
     private const int MaximumLatencyMs = 200;
+    private const int ProcessLoopbackMinimumBuild = 19041;
 
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private readonly object _stateGate = new();
@@ -21,7 +24,7 @@ public sealed class AudioEngine : IDisposable
     private readonly DeviceService _deviceService;
 
     private RuntimeAudioSettings _runtime = RuntimeAudioSettings.Default;
-    private WasapiOut? _output;
+    private WasapiPlayer? _output;
     private MMDevice? _outputDevice;
     private CapturePipeline? _systemCapture;
     private CapturePipeline? _microphoneCapture;
@@ -121,7 +124,8 @@ public sealed class AudioEngine : IDisposable
             SetState(EngineState.Starting, "正在启动音频引擎…");
             try
             {
-                await Task.Run(() => StartCore(options), CancellationToken.None).ConfigureAwait(false);
+                await Task.Run(async () => await StartCoreAsync(options).ConfigureAwait(false), CancellationToken.None)
+                    .ConfigureAwait(false);
                 SetState(EngineState.Running, "音频链路已接通");
             }
             catch (Exception exception)
@@ -189,15 +193,28 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
-    private void StartCore(AudioEngineOptions options)
+    private async Task StartCoreAsync(AudioEngineOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.OutputDeviceId))
         {
             throw new AudioEngineException("还没有选择虚拟麦克风输出。请先安装虚拟声卡，再在输出卡片中选择它的播放端。");
         }
 
-        if (!string.IsNullOrWhiteSpace(options.SystemPlaybackDeviceId) &&
-            string.Equals(options.SystemPlaybackDeviceId, options.OutputDeviceId, StringComparison.OrdinalIgnoreCase))
+        bool captureApplication = options.SystemCaptureMode == SystemAudioCaptureMode.Application;
+        if (captureApplication)
+        {
+            if (options.SystemProcessId is null or 0)
+            {
+                throw new AudioEngineException("还没有选择要捕获的应用。请在「电脑声音」里选择一个正在播放或运行的应用，再启动广播。");
+            }
+
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, ProcessLoopbackMinimumBuild))
+            {
+                throw new AudioEngineException("按应用捕获需要 Windows 10 2004（Build 19041）或更高版本。请改用「整台播放设备」模式。");
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(options.SystemPlaybackDeviceId) &&
+                 string.Equals(options.SystemPlaybackDeviceId, options.OutputDeviceId, StringComparison.OrdinalIgnoreCase))
         {
             throw new AudioEngineException("电脑声音来源不能与虚拟声卡输出相同，否则会把输出再次录回，形成回环啸叫。");
         }
@@ -206,7 +223,7 @@ public sealed class AudioEngine : IDisposable
         MMDevice? outputDevice = null;
         CapturePipeline? system = null;
         CapturePipeline? microphone = null;
-        WasapiOut? output = null;
+        WasapiPlayer? output = null;
         AudioMixer? mixer = null;
         bool handedToFields = false;
 
@@ -214,18 +231,22 @@ public sealed class AudioEngine : IDisposable
         {
             outputDevice = _deviceService.OpenDevice(options.OutputDeviceId, AudioFlow.Playback);
 
-            if (!string.IsNullOrWhiteSpace(options.SystemPlaybackDeviceId))
+            if (captureApplication)
             {
-                system = new CapturePipeline(
-                    _deviceService.OpenDevice(options.SystemPlaybackDeviceId, AudioFlow.Playback),
-                    loopback: true);
+                uint processId = options.SystemProcessId!.Value;
+                string processName = DescribeProcess(processId);
+                system = await CapturePipeline.CreateProcessLoopbackAsync(processId, processName).ConfigureAwait(false);
+            }
+            else if (!string.IsNullOrWhiteSpace(options.SystemPlaybackDeviceId))
+            {
+                system = CapturePipeline.CreateLoopback(
+                    _deviceService.OpenDevice(options.SystemPlaybackDeviceId, AudioFlow.Playback));
             }
 
             if (!string.IsNullOrWhiteSpace(options.MicrophoneDeviceId))
             {
-                microphone = new CapturePipeline(
-                    _deviceService.OpenDevice(options.MicrophoneDeviceId, AudioFlow.Capture),
-                    loopback: false);
+                microphone = CapturePipeline.CreateMicrophone(
+                    _deviceService.OpenDevice(options.MicrophoneDeviceId, AudioFlow.Capture));
             }
 
             VoiceFxSampleProvider? voiceFx = null;
@@ -240,7 +261,11 @@ public sealed class AudioEngine : IDisposable
             }
 
             mixer = new AudioMixer(system, voiceFx);
-            output = new WasapiOut(outputDevice, AudioClientShareMode.Shared, useEventSync: true, latencyMs);
+            output = new WasapiPlayerBuilder()
+                .WithDevice(outputDevice)
+                .WithSharedMode()
+                .WithLatency(latencyMs)
+                .Build();
             output.PlaybackStopped += OnPlaybackStopped;
             output.Init(new MixWaveProvider(mixer));
 
@@ -316,7 +341,7 @@ public sealed class AudioEngine : IDisposable
 
     private void CleanupCore()
     {
-        WasapiOut? output;
+        WasapiPlayer? output;
         MMDevice? outputDevice;
         CapturePipeline? system;
         CapturePipeline? microphone;
@@ -366,11 +391,6 @@ public sealed class AudioEngine : IDisposable
 
     private void OnPlaybackStopped(object? sender, StoppedEventArgs e)
     {
-        if (!ReferenceEquals(sender, _output))
-        {
-            return;
-        }
-
         string message = e.Exception is null
             ? "音频输出已中断，虚拟声卡可能被移除、停用或正在被独占。"
             : $"音频输出中断：{DescribeException(e.Exception)}";
@@ -420,6 +440,19 @@ public sealed class AudioEngine : IDisposable
         }
 
         StateChanged?.Invoke(this, new EngineStateChangedEventArgs(state, message));
+    }
+
+    private static string DescribeProcess(uint processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById((int)processId);
+            return string.IsNullOrWhiteSpace(process.MainWindowTitle) ? process.ProcessName : process.MainWindowTitle;
+        }
+        catch
+        {
+            return $"应用（PID {processId}）";
+        }
     }
 
     private static string DescribeStartError(Exception exception) =>

@@ -1,7 +1,8 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using Gvfg.Core.Audio;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
 
 namespace Gvfg.Audio;
 
@@ -19,74 +20,88 @@ internal sealed class CaptureFaultedEventArgs : EventArgs
 }
 
 /// <summary>
-/// Owns one WASAPI capture (microphone or playback loopback) and exposes it as a
-/// continuous 48 kHz stereo float sample source. Underruns read as silence.
+/// Owns one NAudio 3.4 <see cref="WasapiRecorder"/> (microphone, whole-device loopback or
+/// process-tree loopback) and exposes it as a continuous 48 kHz stereo float sample source.
+/// Underruns read as silence.
 /// </summary>
 internal sealed class CapturePipeline : ISampleProvider, IDisposable
 {
-    private readonly MMDevice _device;
-    private readonly IWaveIn _capture;
+    private static readonly WaveFormat EngineFormat =
+        WaveFormat.CreateIeeeFloatWaveFormat(AudioConstants.SampleRate, AudioConstants.Channels);
+
+    private readonly WasapiRecorder _recorder;
     private readonly BufferedWaveProvider _buffer;
-    private readonly ISampleProvider _pipeline;
+    private readonly MMDevice? _device;
+    private readonly bool _isProcessLoopback;
     private int _stopping;
     private int _disposed;
     private int _running;
 
-    public CapturePipeline(MMDevice device, bool loopback)
+    private CapturePipeline(
+        WasapiRecorder recorder,
+        MMDevice? device,
+        string deviceName,
+        bool isProcessLoopback)
     {
-        _device = device ?? throw new ArgumentNullException(nameof(device));
-
-        try
+        ArgumentNullException.ThrowIfNull(recorder);
+        WaveFormat format = recorder.WaveFormat;
+        if (format.SampleRate != AudioConstants.SampleRate ||
+            format.Channels != AudioConstants.Channels ||
+            format.BitsPerSample != 32 ||
+            format.Encoding is not (WaveFormatEncoding.IeeeFloat or WaveFormatEncoding.Extensible))
         {
-            _capture = loopback ? new WasapiLoopbackCapture(device) : new WasapiCapture(device);
-
-            WaveFormat standardFormat = WaveFormatHelpers.ToStandardFormat(_capture.WaveFormat);
-            _buffer = new BufferedWaveProvider(standardFormat)
-            {
-                BufferDuration = TimeSpan.FromSeconds(2),
-                ReadFully = true,
-                DiscardOnBufferOverflow = true,
-            };
-
-            ISampleProvider samples = _buffer.ToSampleProvider();
-            if (samples.WaveFormat.SampleRate != AudioConstants.SampleRate)
-            {
-                samples = new WdlResamplingSampleProvider(samples, AudioConstants.SampleRate);
-            }
-
-            if (samples.WaveFormat.Channels != AudioConstants.Channels)
-            {
-                samples = new ChannelMapSampleProvider(samples);
-            }
-
-            _pipeline = samples;
-            _capture.DataAvailable += OnDataAvailable;
-            _capture.RecordingStopped += OnRecordingStopped;
+            throw new AudioEngineException(
+                $"音频采集格式不受支持：需要 48 kHz / 立体声 / 32-bit float，实际为 {format}。");
         }
-        catch
+
+        _recorder = recorder;
+        _device = device;
+        _isProcessLoopback = isProcessLoopback;
+        DeviceName = deviceName;
+        _buffer = new BufferedWaveProvider(EngineFormat, TimeSpan.FromSeconds(2))
         {
-            _capture?.Dispose();
-            _device.Dispose();
-            throw;
-        }
+            ReadFully = true,
+            DiscardOnBufferOverflow = true,
+        };
+
+        _recorder.DataAvailable += OnDataAvailable;
+        _recorder.RecordingStopped += OnRecordingStopped;
     }
 
     public event EventHandler<CaptureFaultedEventArgs>? Faulted;
 
-    public WaveFormat WaveFormat => _pipeline.WaveFormat;
+    public WaveFormat WaveFormat => EngineFormat;
 
-    public string DeviceName
+    public string DeviceName { get; }
+
+    public static CapturePipeline CreateMicrophone(MMDevice device) => CreateDevice(device, loopback: false);
+
+    public static CapturePipeline CreateLoopback(MMDevice device) => CreateDevice(device, loopback: true);
+
+    /// <summary>Captures the target process and all of its child processes (Windows 10 2004+).</summary>
+    [SupportedOSPlatform("windows10.0.19041")]
+    public static async Task<CapturePipeline> CreateProcessLoopbackAsync(uint processId, string displayName)
     {
-        get
+        if (processId == 0)
         {
-            try
-            {
-                return _device.FriendlyName;
-            }
-            catch
-            {
-                return "音频设备";
-            }
+            throw new AudioEngineException("要捕获的应用进程无效，请重新选择应用。");
+        }
+
+        WasapiRecorder? recorder = null;
+        try
+        {
+            WasapiRecorderBuilder builder = new WasapiRecorderBuilder()
+                .WithProcessLoopback(processId, ProcessLoopbackMode.IncludeTargetProcessTree)
+                .WithSharedMode()
+                .WithFormat(EngineFormat)
+                .WithBufferLength(100);
+            recorder = await builder.BuildAsync().ConfigureAwait(false);
+            return new CapturePipeline(recorder, device: null, displayName, isProcessLoopback: true);
+        }
+        catch
+        {
+            recorder?.Dispose();
+            throw;
         }
     }
 
@@ -94,7 +109,7 @@ internal sealed class CapturePipeline : ISampleProvider, IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         Volatile.Write(ref _stopping, 0);
-        _capture.StartRecording();
+        _recorder.StartRecording();
         Volatile.Write(ref _running, 1);
     }
 
@@ -108,15 +123,32 @@ internal sealed class CapturePipeline : ISampleProvider, IDisposable
 
         try
         {
-            _capture.StopRecording();
+            _recorder.StopRecording();
         }
         catch
         {
-            // The device may already have disappeared; disposal below still releases resources.
+            // The recorder may already have stopped; disposal below still releases resources.
         }
     }
 
-    public int Read(float[] buffer, int offset, int count) => _pipeline.Read(buffer, offset, count);
+    public int Read(Span<float> buffer)
+    {
+        if (buffer.IsEmpty)
+        {
+            return 0;
+        }
+
+        Span<byte> bytes = MemoryMarshal.AsBytes(buffer);
+        int read = _buffer.Read(bytes);
+        if (read < bytes.Length)
+        {
+            bytes[read..].Clear();
+        }
+
+        // BufferedWaveProvider is configured with ReadFully, so normal operation always fills
+        // the whole span. Returning buffer.Length keeps downstream pull-based providers happy.
+        return buffer.Length;
+    }
 
     public void Dispose()
     {
@@ -126,28 +158,72 @@ internal sealed class CapturePipeline : ISampleProvider, IDisposable
         }
 
         Stop();
-        _capture.DataAvailable -= OnDataAvailable;
-        _capture.RecordingStopped -= OnRecordingStopped;
+        _recorder.DataAvailable -= OnDataAvailable;
+        _recorder.RecordingStopped -= OnRecordingStopped;
         try
         {
-            _capture.Dispose();
+            _recorder.Dispose();
         }
         finally
         {
-            _device.Dispose();
+            _device?.Dispose();
         }
     }
 
-    private void OnDataAvailable(object? sender, WaveInEventArgs e)
+    private static CapturePipeline CreateDevice(MMDevice device, bool loopback)
     {
-        if (e.BytesRecorded <= 0 || Volatile.Read(ref _disposed) != 0)
+        ArgumentNullException.ThrowIfNull(device);
+        WasapiRecorder? recorder = null;
+        try
+        {
+            string name = SafeFriendlyName(device);
+            WasapiRecorderBuilder builder = new WasapiRecorderBuilder()
+                .WithDevice(device)
+                .WithSharedMode()
+                .WithFormat(EngineFormat)
+                .WithBufferLength(100);
+            if (loopback)
+            {
+                builder = builder.WithLoopbackCapture();
+            }
+
+            recorder = builder.Build();
+            return new CapturePipeline(recorder, device, name, isProcessLoopback: false);
+        }
+        catch
+        {
+            recorder?.Dispose();
+            device.Dispose();
+            throw;
+        }
+    }
+
+    private static string SafeFriendlyName(MMDevice device)
+    {
+        try
+        {
+            return device.FriendlyName;
+        }
+        catch
+        {
+            return "音频设备";
+        }
+    }
+
+    private void OnDataAvailable(
+        ReadOnlySpan<byte> buffer,
+        AudioClientBufferFlags flags,
+        long devicePosition,
+        long qpcPosition)
+    {
+        if (buffer.IsEmpty || Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
 
         try
         {
-            _buffer.AddSamples(e.Buffer, 0, e.BytesRecorded);
+            _buffer.AddSamples(buffer);
         }
         catch (ObjectDisposedException)
         {
@@ -162,9 +238,12 @@ internal sealed class CapturePipeline : ISampleProvider, IDisposable
             return;
         }
 
+        string context = _isProcessLoopback
+            ? "所选应用的音频捕获已停止，应用可能已经退出，或音频路由发生了变化。"
+            : "音频采集已停止，设备可能已被拔出、停用或独占。";
         string message = e.Exception is null
-            ? "音频采集设备已停止工作，可能已被拔出或停用。"
-            : $"音频采集中断：{e.Exception.Message}";
+            ? context
+            : $"{context}（{e.Exception.Message}）";
         Faulted?.Invoke(this, new CaptureFaultedEventArgs(message, e.Exception));
     }
 }

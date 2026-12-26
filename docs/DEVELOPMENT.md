@@ -3,11 +3,11 @@
 ## 环境要求
 
 - Windows 10 / 11 x64（WPF 与 WASAPI 都是 Windows 专属）；
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)（SDK 已包含 WPF 所需的引用包；无需安装 Visual Studio）；
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)（SDK 已包含 WPF 所需的引用包；无需安装 Visual Studio）；
 - Git；
 - 仅当你要手工验证完整音频链路时，才需要安装 [VB-CABLE](https://vb-audio.com/Cable/)。
 
-仓库的 `global.json` 请求 8.0.100 并允许 `latestFeature` 滚动，因此任何 8.0.4xx SDK 都能工作。
+仓库的 `global.json` 请求 10.0.100 并允许 `latestFeature` 滚动，因此任何 10.0.4xx SDK 都能工作。音频层依赖 `NAudio.Core` / `NAudio.Wasapi` 3.4.0（MIT）；采集使用 `WasapiRecorder`，输出使用 `WasapiPlayer`。
 
 ## 仓库结构
 
@@ -40,7 +40,7 @@ pwsh -ExecutionPolicy Bypass -File ./scripts/build.ps1 -Configuration Release -P
 # 分步执行
 dotnet restore GVFG.sln
 dotnet build GVFG.sln -c Release --no-restore
-dotnet tests/Gvfg.Core.Tests/bin/Release/net8.0-windows/Gvfg.Core.Tests.dll
+dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 
 # 离线的本地 NuGet 源（例如仓库自带的工具缓存）
 .\build.cmd -Configuration Release -RestoreSource .tools\nuget-source -Publish -Package
@@ -69,21 +69,21 @@ dotnet publish src/Gvfg.App/Gvfg.App.csproj `
   -o dist/GVFG
 ```
 
-产物为单个 `GVFG.exe`（约 65–70 MB），自带 .NET 运行时与 WPF；目标机器不需要另装 .NET。第一次运行时会解压原生组件到临时目录，属正常现象。
+产物为单个 `GVFG.exe`（约 70 MB，zip 约 62 MB），自带 .NET 10 运行时与 WPF；目标机器不需要另装 .NET。第一次运行时会解压原生组件到临时目录，属正常现象。
 
 ## 测试
 
 `tests/Gvfg.Core.Tests` 是一个独立的控制台程序（没有 xUnit/MSTest 依赖），`Program.Main` 返回失败数量是否为 0。运行方式：
 
 ```powershell
-dotnet tests/Gvfg.Core.Tests/bin/Release/net8.0-windows/Gvfg.Core.Tests.dll
+dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 ```
 
 覆盖范围（27 项）：
 
 - `CoreTests`：音频数学、限幅、预设完整性、循环、调优 clamp、透明判定；
 - `DspTests`：双二阶滤波频响、直通透明、运行时启停、回声时间/反馈、变调基频 440→880 Hz、环形调制 RMS、过载边界、单声道校验；
-- `AudioTests`：电平表攻/放、混音与增益、静音排空、主增益 + 软限幅、只对麦克风应用变声、`MixWaveProvider` 字节填充、设备名称提示、EXTENSIBLE float 格式归一化。
+- `AudioTests`：电平表攻/放、混音与增益、静音排空、主增益 + 软限幅、只对麦克风应用变声、`MixWaveProvider` 字节填充、设备名称提示，以及「按应用模式缺少进程 ID 时快速失败且不触碰设备」。
 
 测试不访问真实声卡；硬件相关验证请按 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 手工执行。
 
@@ -91,10 +91,11 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net8.0-windows/Gvfg.Core.Tests.dll
 
 最直接的验证：
 
-1. 安装 VB-CABLE，启动 GVFG，选择 `CABLE Input` 输出和任意非虚拟播放设备作为电脑声音来源；
-2. 用音乐软件播放一段测试音频，把音乐软件的输出指向该电脑声音来源设备；
-3. 启动广播，另开一个游戏或录音软件选择 `CABLE Output` 作为麦克风，确认能听见混音；
-4. 打开/关闭麦克风与变声，确认变声只作用于麦克风。
+1. 安装 VB-CABLE，启动 GVFG，选择 `CABLE Input` 输出。
+2. 在「电脑声音」中选择「指定应用 · 推荐」，点刷新，选中正在播放测试音频的音乐软件/浏览器；打开「电脑声音」开关。同时让一个游戏或另一段音频在默认耳机上播放，用来验证回声是否被排除。
+3. 启动广播，另开一个游戏或录音软件选择 `CABLE Output` 作为麦克风，确认能听见所选应用与麦克风的混音，且**听不到**另一个应用的音频。
+4. 打开/关闭麦克风与变声，确认变声只作用于麦克风；切换「整台播放设备」模式重复一次，检查来源设备选择与回声提示。
+5. 尝试关掉正在被捕获的应用，确认约 2 秒内会出现静音提醒；刷新应用列表后可选择另一个应用恢复广播。
 
 不要用扬声器外放并把同一扬声器选作来源，否则会把 GVFG 输出再次录回。
 
@@ -108,11 +109,11 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net8.0-windows/Gvfg.Core.Tests.dll
 
 ## 代码约定
 
-- C# 12、`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`。新增代码必须零警告。
+- C# 14（.NET 10 SDK 默认）、`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`。新增代码必须零警告。
 - 使用文件范围命名空间、4 空格缩进、系统 using 在前（见 `.editorconfig`）。
 - 库代码注释与标识符使用英文；界面字符串面向用户使用简体中文，集中在 ViewModel/XAML 中。后续做多语言时建议先抽取 `.resx`。
-- Core / Audio 的新逻辑尽量写成纯函数或可注入依赖；`VoiceFxSampleProvider`、`AudioMixer` 已做成不依赖硬件的 `ISampleProvider`/`IWaveProvider`，可以继续用确定性信号做单测。
-- UI 的视觉规范在 `Themes/Colors.xaml`、`Themes/Controls.xaml`，新控件优先复用已有样式（`CardStyle`、`PrimaryButtonStyle`、`DarkComboBoxStyle`、`DarkSliderStyle`、`ToggleSwitchStyle`、`MeterBarStyle` 等）。
+- Core / Audio 的新逻辑尽量写成纯函数或可注入依赖；`VoiceFxSampleProvider`、`AudioMixer` 已做成不依赖硬件的 `ISampleProvider`/`IWaveProvider`，可以继续用确定性信号做单测。NAudio 3.4 的读取接口是 `Read(Span<float>)` / `Read(Span<byte>)`（原地填充并返回写入数量），写测试信号源时请遵循新签名。
+- UI 的视觉规范在 `Themes/Colors.xaml`、`Themes/Controls.xaml`，新控件优先复用已有样式（`CardStyle`、`PrimaryButtonStyle`、`DarkComboBoxStyle`、`DarkSliderStyle`、`ToggleSwitchStyle`、`SegmentRadioStyle`、`MeterBarStyle` 等）。
 - 不要提交任何带有真实账号、个人音频、设备 ID 或未经处理的日志。
 
 ## 修改音色
@@ -133,7 +134,8 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net8.0-windows/Gvfg.Core.Tests.dll
 - 不要在音频 `Read` 回调里阻塞、分配大对象或同步触发 UI；
 - 参数更新使用不可变快照或短锁，不要用多个并发的可变字段；
 - 新设备/新来源启动失败必须释放已创建的所有资源并转为用户能读懂的错误；
-- 如果修改设备选择，记得走 ViewModel 的 160 ms 防抖 + `_operationGate` 重启路径。
+- 如果修改设备选择、捕获范围或应用选择，记得走 ViewModel 的 160 ms 防抖 + `_operationGate` 重启路径；应用模式下的 `StartCoreAsync` 会等待 `WasapiRecorderBuilder.BuildAsync()` 完成 Process Loopback 激活。
+- 应用模式调用 `WithProcessLoopback` 的代码已用 `OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041)` 保护；不要在未判断版本的新入口里直接调用，否则 CA1416 会直接导致构建失败。
 
 ## 发布与版本
 

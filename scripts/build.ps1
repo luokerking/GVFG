@@ -41,7 +41,7 @@ if (-not $NoRestore) {
 Invoke-Dotnet -Arguments @('build', 'GVFG.sln', '--no-restore', '--nologo', '-v', 'minimal', '-m:1', '-c', $Configuration)
 
 if (-not $SkipTests) {
-    $testDll = Join-Path $root "tests\Gvfg.Core.Tests\bin\$Configuration\net8.0-windows\Gvfg.Core.Tests.dll"
+    $testDll = Join-Path $root "tests\Gvfg.Core.Tests\bin\$Configuration\net10.0-windows\Gvfg.Core.Tests.dll"
     & $dotnet $testDll
     if ($LASTEXITCODE -ne 0) {
         throw "Tests failed with exit code $LASTEXITCODE."

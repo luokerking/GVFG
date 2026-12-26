@@ -51,19 +51,20 @@ internal sealed class AudioMixer : ISampleProvider
         }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
+        int count = buffer.Length;
         int frames = count / 2;
         int stereoCount = frames * 2;
 
         if (stereoCount > 0)
         {
-            Array.Clear(buffer, offset, stereoCount);
+            buffer[..stereoCount].Clear();
         }
 
         if (count > stereoCount)
         {
-            buffer[offset + stereoCount] = 0f;
+            buffer[stereoCount] = 0f;
         }
 
         EnsureCapacity(ref _systemScratch, stereoCount);
@@ -81,22 +82,23 @@ internal sealed class AudioMixer : ISampleProvider
 
         if (_systemSource is not null)
         {
-            int read = _systemSource.Read(_systemScratch, 0, stereoCount);
+            Span<float> system = _systemScratch.AsSpan(0, stereoCount);
+            int read = _systemSource.Read(system);
             if (read < stereoCount)
             {
-                Array.Clear(_systemScratch, read, stereoCount - read);
+                system[read..].Clear();
             }
 
             if (stereoCount > 0)
             {
-                SystemMeter.Add(_systemScratch.AsSpan(0, stereoCount), systemGain);
+                SystemMeter.Add(system, systemGain);
             }
 
             if (systemGain > 0f)
             {
                 for (int i = 0; i < stereoCount; i++)
                 {
-                    buffer[offset + i] += _systemScratch[i] * systemGain;
+                    buffer[i] += system[i] * systemGain;
                 }
             }
         }
@@ -107,24 +109,25 @@ internal sealed class AudioMixer : ISampleProvider
 
         if (_voiceFx is not null)
         {
-            int read = _voiceFx.Read(_microphoneScratch, 0, frames);
+            Span<float> microphone = _microphoneScratch.AsSpan(0, frames);
+            int read = _voiceFx.Read(microphone);
             if (read < frames)
             {
-                Array.Clear(_microphoneScratch, read, frames - read);
+                microphone[read..].Clear();
             }
 
             if (frames > 0)
             {
-                MicrophoneMeter.AddMono(_microphoneScratch.AsSpan(0, frames), microphoneGain);
+                MicrophoneMeter.AddMono(microphone, microphoneGain);
             }
 
             if (microphoneGain > 0f)
             {
                 for (int frame = 0; frame < frames; frame++)
                 {
-                    float value = _microphoneScratch[frame] * microphoneGain;
-                    buffer[offset + frame * 2] += value;
-                    buffer[offset + frame * 2 + 1] += value;
+                    float value = microphone[frame] * microphoneGain;
+                    buffer[frame * 2] += value;
+                    buffer[frame * 2 + 1] += value;
                 }
             }
         }
@@ -137,18 +140,18 @@ internal sealed class AudioMixer : ISampleProvider
         {
             for (int i = 0; i < stereoCount; i++)
             {
-                buffer[offset + i] *= masterGain;
+                buffer[i] *= masterGain;
             }
         }
 
         for (int i = 0; i < stereoCount; i++)
         {
-            buffer[offset + i] = AudioMath.SoftLimit(buffer[offset + i]);
+            buffer[i] = AudioMath.SoftLimit(buffer[i]);
         }
 
         if (stereoCount > 0)
         {
-            OutputMeter.Add(buffer.AsSpan(offset, stereoCount));
+            OutputMeter.Add(buffer[..stereoCount]);
         }
 
         return count;

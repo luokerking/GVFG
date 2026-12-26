@@ -448,7 +448,7 @@
               </Border>
               <StackPanel Grid.Column="1" Margin="12,0,8,0">
                 <TextBlock Text="电脑声音" Style="{StaticResource ItemTitleStyle}" />
-                <TextBlock Text="捕获所选播放设备的系统声音：音乐、网页、素材。"
+                <TextBlock Text="{Binding SystemSourceDescription}"
                            Style="{StaticResource CaptionStyle}"
                            Margin="0,3,0,0" />
               </StackPanel>
@@ -464,12 +464,100 @@
               </StackPanel>
             </Grid>
 
-            <ComboBox Margin="0,13,0,0"
-                      Style="{StaticResource DarkComboBoxStyle}"
-                      ItemsSource="{Binding SystemSourceChoices}"
-                      SelectedItem="{Binding SelectedSystemDevice, Mode=TwoWay}"
-                      ItemTemplate="{StaticResource DeviceChoiceTemplate}"
-                      ToolTip="选择要作为麦克风内容发送的播放设备" />
+            <!-- Capture scope: whole playback endpoint or only one application's process tree. -->
+            <Grid Margin="0,12,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="捕获范围"
+                         FontSize="11.5"
+                         Foreground="{StaticResource TextMutedBrush}"
+                         VerticalAlignment="Center"
+                         Margin="0,0,10,0" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <RadioButton Style="{StaticResource SegmentRadioStyle}"
+                             GroupName="CaptureScope"
+                             Content="整台播放设备"
+                             IsChecked="{Binding IsDeviceCaptureMode, Mode=OneWay}"
+                             Command="{Binding SetCaptureModeCommand}"
+                             CommandParameter="device"
+                             ToolTip="采集所选播放设备上的全部声音（所有支持的 Windows 版本均可用）" />
+                <RadioButton Style="{StaticResource SegmentRadioStyle}"
+                             GroupName="CaptureScope"
+                             Content="指定应用 · 推荐"
+                             Margin="6,0,0,0"
+                             IsChecked="{Binding IsApplicationCaptureMode, Mode=OneWay}"
+                             IsEnabled="{Binding IsProcessLoopbackSupported}"
+                             Command="{Binding SetCaptureModeCommand}"
+                             CommandParameter="application"
+                             ToolTip="只采集所选应用及子进程的声音，不会把游戏声音带进来（Windows 10 2004 及以上）" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Whole playback endpoint -->
+            <StackPanel Visibility="{Binding IsDeviceCaptureMode, Converter={StaticResource BoolToVis}}">
+              <ComboBox Margin="0,10,0,0"
+                        Style="{StaticResource DarkComboBoxStyle}"
+                        ItemsSource="{Binding SystemSourceChoices}"
+                        SelectedItem="{Binding SelectedSystemDevice, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                        ToolTip="选择要作为麦克风内容发送的播放设备" />
+            </StackPanel>
+
+            <!-- Single application (process-tree loopback) -->
+            <StackPanel Visibility="{Binding IsApplicationCaptureMode, Converter={StaticResource BoolToVis}}">
+              <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox Style="{StaticResource DarkComboBoxStyle}"
+                          ItemsSource="{Binding ApplicationChoices}"
+                          SelectedItem="{Binding SelectedApplication, Mode=TwoWay}"
+                          ItemTemplate="{StaticResource DeviceChoiceTemplate}"
+                          ToolTip="{Binding SelectedApplication.Detail}" />
+                <Button Grid.Column="1"
+                        Style="{StaticResource SmallIconButtonStyle}"
+                        Command="{Binding RefreshApplicationsCommand}"
+                        Margin="8,0,0,0"
+                        ToolTip="刷新当前正在运行和正在播放的应用">
+                  <TextBlock Text="&#xE72C;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="13" />
+                </Button>
+              </Grid>
+              <TextBlock Text="只采集这个应用及其子进程的声音；游戏自己的枪声、脚步和队友语音不会进来。"
+                         Style="{StaticResource CaptionStyle}"
+                         FontSize="10.5"
+                         Margin="0,7,0,0" />
+              <Border Margin="0,9,0,0"
+                      CornerRadius="10"
+                      Background="{StaticResource WarningSoftBrush}"
+                      BorderBrush="#55FFC867"
+                      BorderThickness="1"
+                      Padding="10,8"
+                      Visibility="{Binding ShowApplicationMissingHint, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="21" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="&#xE7BA;"
+                             FontFamily="{StaticResource IconFont}"
+                             FontSize="12"
+                             Foreground="{StaticResource WarningBrush}"
+                             VerticalAlignment="Top"
+                             Margin="0,2,0,0" />
+                  <TextBlock Grid.Column="1"
+                             Text="还没有选择应用。先让音乐或视频软件开始播放，再点右侧的刷新按钮选择它。"
+                             Style="{StaticResource CaptionStyle}"
+                             Foreground="#F3D7A1"
+                             FontSize="10.5"
+                             LineHeight="17" />
+                </Grid>
+              </Border>
+            </StackPanel>
 
             <Grid Margin="0,10,0,0">
               <Grid.ColumnDefinitions>
@@ -612,7 +700,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="提示：如果电脑声音里混入了游戏声，队友会听到回声。正确做法是按应用或按设备分开声音。"
+              <TextBlock Text="{Binding EchoTipText}"
                          Style="{StaticResource CaptionStyle}"
                          LineHeight="18"
                          Margin="0,0,10,0" />

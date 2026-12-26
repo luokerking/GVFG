@@ -13,7 +13,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel>
           <TextBlock Text="三步，让队友听见你的电脑" Style="{StaticResource PageTitleStyle}" />
-          <TextBlock Text="先准备一块虚拟声卡，再选好 GVFG 的输出，最后在游戏里选择虚拟麦克风。设置一次，之后只需点「启动广播」。"
+          <TextBlock Text="先准备一块虚拟声卡，再选好 GVFG 的输出与电脑声音来源（推荐「指定应用」），最后在游戏里选择虚拟麦克风。设置一次，之后只需点「启动广播」。"
                      Style="{StaticResource PageSubtitleStyle}"
                      Margin="0,8,0,0" />
         </StackPanel>
@@ -84,7 +84,7 @@
               </Border>
             </Grid>
             <TextBlock Text="在 GVFG 里选好输出" Style="{StaticResource SectionTitleStyle}" Margin="0,12,0,0" />
-            <TextBlock Text="打开调音台的「虚拟麦克风」卡片，把输出设为 CABLE Input。再把「电脑声音」来源设为你平时播放音乐、网页声音的设备。"
+            <TextBlock Text="把「虚拟麦克风」输出设为 CABLE Input。在「电脑声音」的捕获范围里选「指定应用」，再选中正在放音乐或视频的应用——这样游戏自己的声音不会进入语音。"
                        Style="{StaticResource BodyStyle}"
                        FontSize="12.5"
                        Margin="0,8,0,0" />
@@ -98,7 +98,7 @@
                            Margin="0,3,0,0" />
               </StackPanel>
             </Border>
-            <TextBlock Text="打开设备组合提示：点「启动广播」后，顶栏状态应变为「广播中」。"
+            <TextBlock Text="打开「电脑声音」的启用开关，然后点「启动广播」；顶栏状态应变为「广播中」。"
                        Style="{StaticResource CaptionStyle}"
                        Margin="0,12,0,0" />
           </StackPanel>
@@ -164,10 +164,19 @@
                     <ColumnDefinition Width="1.05*" />
                     <ColumnDefinition Width="1.45*" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="GVFG 电脑声音来源" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Text="音乐实际播放到的设备" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="GVFG 电脑声音 · 推荐" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="捕获范围选「指定应用」，再选音乐 / 浏览器" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                 </Grid>
                 <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,0" />
+                <Grid Margin="14,11">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*" />
+                    <ColumnDefinition Width="1.45*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="GVFG 电脑声音 · 备选" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="整台播放设备 → 音乐实际播放到的设备" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                </Grid>
+                <Border Height="1" Background="{StaticResource StrokeSoftBrush}" />
                 <Grid Margin="14,11">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.05*" />
@@ -213,22 +222,22 @@
               </Border>
               <TextBlock Text="避开回声的坑" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </StackPanel>
-            <TextBlock Text="不要把游戏正在使用的输出设备选成「电脑声音来源」。"
+            <TextBlock Text="首选：捕获范围设为「指定应用」，选择放音乐或视频的应用。"
                        Style="{StaticResource BodyStyle}"
                        Foreground="{StaticResource TextPrimaryBrush}"
                        FontWeight="SemiBold"
                        Margin="0,13,0,0" />
-            <TextBlock Text="电脑声音采集会录下所选播放设备上的所有声音。如果游戏也从那里出声，枪声、脚步和队友的声音都会被送回语音里，形成回声。"
+            <TextBlock Text="「指定应用」只采集该应用（及其子进程）的声音，游戏自己的枪声、脚步和队友语音不会被带回麦克风。如果选择「整台播放设备」，所选设备上的所有声音都会被录下，游戏也在那里出声时就会形成回声。"
                        Style="{StaticResource BodyStyle}"
                        Margin="0,6,0,0" />
             <Border Height="1" Background="{StaticResource StrokeSoftBrush}" Margin="0,13,0,11" />
-            <TextBlock Text="现在可以这样避开" Style="{StaticResource EyebrowStyle}" Margin="0,0,0,7" />
+            <TextBlock Text="使用「整台播放设备」时" Style="{StaticResource EyebrowStyle}" Margin="0,0,0,7" />
             <TextBlock Text="① 游戏走耳机，音乐走另一个播放设备，再让 GVFG 采集音乐所在的设备。&#x0a;② 只开麦克风变声：关闭「电脑声音」开关。&#x0a;③ 记得给游戏内的麦克风音量留出余量，别让总增益一直顶满。"
                        Style="{StaticResource BodyStyle}"
                        FontSize="12.5"
                        LineHeight="23" />
             <Border Margin="0,13,0,0" CornerRadius="10" Background="#152840" BorderBrush="#294B73" BorderThickness="1" Padding="11,9">
-              <TextBlock Text="路线图：按应用捕获（只录音乐软件，不录游戏）已在规划中；虚拟声卡驱动也在评估中，目标是把安装压缩成一步。"
+              <TextBlock Text="按应用捕获需要 Windows 10 2004 或更高版本。路线图下一步：内置音频素材播放、可自定义快捷键，以及自研虚拟声卡驱动的可行性评估。"
                          Style="{StaticResource CaptionStyle}"
                          Foreground="#B5D9F6"
                          LineHeight="18" />
@@ -255,14 +264,14 @@
         <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" Padding="17,14">
           <StackPanel>
             <TextBlock Text="队友完全听不到？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-            <TextBlock Text="依次确认：顶部状态是「广播中」；虚拟输出是 CABLE Input；游戏里选的是 CABLE Output；麦克风开关和音量没有关掉；Windows 隐私设置允许桌面应用使用麦克风。"
+            <TextBlock Text="依次确认：顶部状态是「广播中」；虚拟输出是 CABLE Input；游戏里选的是 CABLE Output；麦克风开关和音量没有关掉。若用「指定应用」，确认该应用仍在播放；它退出后请刷新并重新选择。"
                        Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
           </StackPanel>
         </Border>
         <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="17,14">
           <StackPanel>
             <TextBlock Text="有回声、队友听到自己？" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-            <TextBlock Text="电脑声音来源选到了游戏所在的输出设备。把游戏和音乐分到两个播放设备；或者关闭「电脑声音」，只保留麦克风变声。"
+            <TextBlock Text="先把捕获范围改成「指定应用」，并选择音乐或浏览器而不是游戏。如果仍用「整台播放设备」，请把游戏和音乐分到两个播放设备，或者关闭「电脑声音」只保留麦克风变声。"
                        Style="{StaticResource CaptionStyle}" Margin="0,5,0,0" LineHeight="19" />
           </StackPanel>
         </Border>

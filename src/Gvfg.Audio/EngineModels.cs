@@ -35,12 +35,30 @@ public sealed record DeviceCatalog(
     string? DefaultPlaybackId,
     string? DefaultCaptureId);
 
+public enum SystemAudioCaptureMode
+{
+    /// <summary>Capture everything rendered to the selected playback endpoint (works on all supported Windows versions).</summary>
+    PlaybackDevice,
+
+    /// <summary>Capture only the selected process and its children (Windows 10 2004+). No game audio is included.</summary>
+    Application,
+}
+
+/// <summary>A running application that can be chosen as a process-loopback source.</summary>
+public sealed record AudioApplicationInfo(
+    uint ProcessId,
+    string DisplayName,
+    string ProcessName,
+    bool IsPlaying);
+
 /// <summary>Immutable device selection used when the engine is started.</summary>
 public sealed record AudioEngineOptions(
     string OutputDeviceId,
     string? SystemPlaybackDeviceId,
     string? MicrophoneDeviceId,
-    int LatencyMilliseconds = 30);
+    int LatencyMilliseconds = 30,
+    SystemAudioCaptureMode SystemCaptureMode = SystemAudioCaptureMode.PlaybackDevice,
+    uint? SystemProcessId = null);
 
 /// <summary>Mutable-in-place runtime settings; replaced atomically via <see cref="AudioEngine.UpdateRuntime"/>.</summary>
 public sealed record RuntimeAudioSettings(

@@ -18,15 +18,15 @@ internal sealed class SignalSampleProvider : ISampleProvider
 
     public int SamplesRequested { get; private set; }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < buffer.Length; i++)
         {
-            buffer[offset + i] = _generator(_sampleIndex++);
+            buffer[i] = _generator(_sampleIndex++);
         }
 
-        SamplesRequested += count;
-        return count;
+        SamplesRequested += buffer.Length;
+        return buffer.Length;
     }
 
     public static SignalSampleProvider Constant(int sampleRate, int channels, float value) =>
@@ -55,7 +55,7 @@ internal static class DspTestHelpers
         while (written < sampleCount)
         {
             int wanted = Math.Min(blockSize, sampleCount - written);
-            int read = provider.Read(result, written, wanted);
+            int read = provider.Read(result.AsSpan(written, wanted));
             if (read <= 0)
             {
                 break;

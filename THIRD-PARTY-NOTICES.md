@@ -6,10 +6,10 @@ under their own licenses; nothing here changes the license of GVFG itself.
 
 ## NAudio
 
-- Packages: `NAudio.Core` 2.2.1 and `NAudio.Wasapi` 2.2.1
-- Project: <https://github.com/naudio/NAudio>
+- Packages: `NAudio.Core` 3.4.0 and `NAudio.Wasapi` 3.4.0
+- Project: <https://github.com/naudio/NAudio> · API docs: <https://naudio.github.io/NAudio/>
 - License: MIT
-- Copyright: © Mark Heath
+- Copyright: © Mark Heath 2026
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33,9 +33,15 @@ SOFTWARE.
 
 ## .NET runtime
 
-The self-contained Windows build bundles parts of the .NET 8 runtime and the
+The self-contained Windows build bundles parts of the .NET 10 runtime and the
 Windows Desktop runtime, Copyright © .NET Foundation and Contributors, under
 the MIT License. Source and license: <https://github.com/dotnet/runtime>.
+
+## System.Numerics.Tensors
+
+`NAudio.Core` 3.4.0 has a package dependency on `System.Numerics.Tensors`
+9.0.0, Copyright © .NET Foundation and Contributors, under the MIT License:
+<https://github.com/dotnet/runtime>.
 
 ## VB-CABLE
 
