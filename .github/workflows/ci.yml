@@ -35,7 +35,7 @@ jobs:
           -p:DebugType=None -p:DebugSymbols=false -o dist/GVFG
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: GVFG-win-x64
           path: dist/GVFG/*
