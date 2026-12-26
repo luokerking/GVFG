@@ -6,7 +6,7 @@
   <p>
     <img alt="Platform: Windows 10/11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-3D7EFF?style=flat-square" />
     <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4EE2A5?style=flat-square" />
-    <img alt="Version: 0.2.0" src="https://img.shields.io/badge/version-0.2.0-8A6CFF?style=flat-square" />
+    <img alt="Version: 0.2.1" src="https://img.shields.io/badge/version-0.2.1-8A6CFF?style=flat-square" />
     <img alt="Local only" src="https://img.shields.io/badge/audio-local%20only-44D9EB?style=flat-square" />
   </p>
 </div>
@@ -28,7 +28,7 @@
 
 它不需要登录账号、没有频道、不经过云端，也不会拦截或修改游戏的语音流量。
 
-> 当前版本是 **v0.2.0**。它依赖已经安装在系统里的虚拟声卡（推荐免费 VB-CABLE）。v0.2 新增「指定应用」捕获：只录音乐或浏览器，不录游戏，直接从源头避免回声。自研虚拟声卡驱动仍在路线图中，见 [ROADMAP.md](ROADMAP.md)。
+> 当前版本是 **v0.2.1**。它依赖已经安装在系统里的虚拟声卡（推荐免费 VB-CABLE）。v0.2 新增「指定应用」捕获：只录音乐或浏览器，不录游戏，直接从源头避免回声。自研虚拟声卡驱动仍在路线图中，见 [ROADMAP.md](ROADMAP.md)。
 
 ## 功能
 
@@ -56,8 +56,8 @@ Windows 不允许普通程序凭空创建麦克风，所以先安装一块虚拟
 
 ### 2. 在 GVFG 里启动广播
 
-1. 下载并解压 `GVFG-v0.2.0-win-x64.zip`（单文件 `GVFG.exe`，无需另装 .NET），双击运行。
-   > 请认准发布包或 `dist/GVFG/GVFG.exe`（约 67 MB）。`src/**/bin`、`obj` 下的同名文件只有约 200 KB，是给开发工具使用的中间产物，需要本机预装 .NET 10 桌面运行时，不能当成发布版直接运行。
+1. 下载并解压 `GVFG-v0.2.1-win-x64.zip`。解压后请保留整个文件夹，双击其中的 `GVFG.exe`（它需要和同目录的 5 个原生 DLL 放在一起）；无需另装 .NET。
+   > 请认准发布包解压出的文件夹，或 `dist/GVFG/`（约 150 MB）。`src/**/bin`、`obj` 下的同名文件只有约 200 KB，是给开发工具使用的中间产物，需要本机预装 .NET 10 桌面运行时，不能当成发布版直接运行。
 2. 在「调音台 → 虚拟麦克风」里，把输出设为 **CABLE Input**。
 3. 在「电脑声音」的「捕获范围」中选择 **指定应用 · 推荐**（或整台播放设备），选择放音乐/视频的应用，打开「电脑声音」开关并调整音量。
 4. 确认麦克风来源与开关，在「一键变声」里选择想要的音色，点 **启动广播**。
@@ -167,7 +167,7 @@ flowchart LR
 git clone <仓库地址> GVFG
 cd GVFG
 
-# 构建、运行 27 项测试，并生成自包含单文件版本与发布 zip
+# 构建、运行 27 项测试，并生成免解压的便携目录版本与发布 zip
 .\build.cmd -Configuration Release -Publish -Package
 ```
 

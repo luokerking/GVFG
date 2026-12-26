@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.2.0 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.2.1 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -23,7 +23,7 @@
 
 - .NET 10（LTS）、C# 14、WPF（`net10.0-windows`）
 - NAudio 3.4.0（`NAudio.Core` + `NAudio.Wasapi`，MIT）
-- 无其他第三方运行时依赖（发布包为自包含单文件）
+- 无其他第三方运行时依赖（发布包为自包含便携文件夹：`GVFG.exe` + 5 个原生 DLL）
 
 | 项目 | 目标框架 | 职责 |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ stateDiagram-v2
 - **应用选择**：`ApplicationChoices` + `SelectedApplication`。切到应用模式、刷新应用、启动时都会调用 `PopulateApplicationChoices`：按 PID → 进程名匹配旧选择；可配置在缺失时点选第一个应用。设置保存 `systemCaptureMode`、`systemApplicationProcessId`、`systemApplicationProcessName`。
 - **进程存活看门狗**：`OnMeterTimerTick` 每 60 个 tick（约 2 秒）在「运行中 + 应用模式 + 系统来源启用 + 有 PID」时检查目标是否仍存活。若 PID 消失，对同一 PID 只弹一次错误 Toast 提醒用户刷新并重选；不强制停止引擎（静音状态由混音器保持），用户选择其他应用时会走重启路径恢复。PID 复用导致的极端情况下 Toast 可能不出现/误报，但不会执行目标进程代码。
 - **输入/输出派生字段**：`IsSystemRouteInvalid` 仅在设备模式有意义；`SourceChainTitle` 在应用模式下显示「指定应用」作为短标签；`EchoTipText`、`SystemSourceDescription` 随模式切换；`CanToggleEngine` 在应用模式要求已选应用、在设备模式要求不构成回环。
-- **设置**：`SettingsService` 读写 `%APPDATA%\GVFG\settings.json`（`GVFG_DATA_DIR` / `GVFG_LOG_FILE` 仅开发用覆盖）；临时文件 + `File.Move(overwrite: true)` 原子写入，失败只记录 `LastError`。
+- **设置**：`SettingsService` 默认读写 `%APPDATA%\GVFG\settings.json`（`GVFG_DATA_DIR` / `GVFG_LOG_FILE` 仅开发用覆盖）；若该目录不可写，会按顺序尝试 `%LOCALAPPDATA%\GVFG`、`<exe 目录>\Data`、`%TEMP%\GVFG`，选择第一个实际可写的目录，并在设置页展示。保存使用临时文件 + `File.Move(overwrite: true)` 原子写入，失败只记录 `LastError`。
 - **全局热键**：`GlobalHotkeyService` 用 `RegisterHotKey`（`MOD_CONTROL|MOD_ALT|MOD_NOREPEAT`）注册 `Ctrl+Alt+M` / `Ctrl+Alt+V`，`HwndSource` 钩子接收 `WM_HOTKEY`。`SetEnabled` 返回是否二者都注册成功，状态文字会区分哪个快捷键被占用。快捷键在设置页可关闭。
 - **托盘**：`TrayIconService` 包装 WinForms `NotifyIcon`；关闭窗口默认 `Hide()`，广播继续；托盘菜单提供显示、启停、切换音色、退出；气泡提示只显示一次。窗口/应用退出时由 `MainWindow.Closed` 和 `App.OnExit` 负责保存设置与释放资源。
 - **窗口**：无边框 `WindowChrome`（自绘标题栏/窗口按钮）+ DWM 暗色/圆角属性；`WindowStyle=None`、`ResizeMode=CanResize`。
@@ -183,11 +183,19 @@ stateDiagram-v2
 
 ## 诊断、隐私与安全
 
-- `AppLog` 追加生命周期/异常信息到 `%APPDATA%\GVFG\gvfg.log`（或 `GVFG_LOG_FILE`），不含音频、用户输入或设备枚举快照。异常堆栈可能包含本机路径；分享前请自查。
+- `AppLog` 追加生命周期/异常信息到设置目录下的 `gvfg.log`（默认 `%APPDATA%\GVFG`，不可写时遵循上面的回退顺序；或 `GVFG_LOG_FILE`），不含音频、用户输入或设备枚举快照。异常堆栈可能包含本机路径；分享前请自查。
 - 启动异常会记录、弹窗并 `Shutdown(1)`；Dispatcher 未处理异常会记录、弹窗并 `Handled=true`；AppDomain 未处理异常只记录。
 - 应用代码不包含网络客户端或遥测；外链（VB-Cable 官网、Windows 声音设置）仅由用户点击后通过 `Process.Start(UseShellExecute=true)` 交给系统默认程序。
 - 应用清单使用 `asInvoker`，不需要也不会请求管理员权限；不包含驱动。第三方虚拟声卡由用户自行安装。
 - Process Loopback 只读取目标应用的渲染音频，不注入进程、不执行目标代码；应用元数据（标题、进程名）仅作文本展示。对不可信的进程名/标题，不将其用作路径或命令。
+
+## 启动、分发与受限会话
+
+发布包是**免临时解压**的可移植目录：除了 `GVFG.exe`，旁边还有 5 个 WPF / VC 原生 DLL（`PresentationNative_cor3.dll`、`wpfgfx_cor3.dll`、`D3DCompiler_47_cor3.dll`、`PenImc_cor3.dll`、`vcruntime140_cor3.dll`）。exe 内仍包含 .NET 托管程序集与运行时，因此目标机器不需要另装 .NET，而启动时也不需要先向 `%TEMP%` 解压。
+
+v0.2.0 曾使用完全自解压单文件（`IncludeNativeLibrariesForSelfExtract=true` + `EnableCompressionInSingleFile=true`）。它在受限或沙箱化会话中会因默认 `%TEMP%` 不可写而在应用代码运行前就退出（实测退出码 `-2147450721`），表现为「双击无反应、无日志、无进程」。因此 v0.2.1 起构建脚本固定使用 `IncludeNativeLibrariesForSelfExtract=false` / `EnableCompressionInSingleFile=false` 并把 5 个 DLL 与 exe 一起打包；`scripts/build.ps1 -Publish -Package` 会复制整个发布目录。
+
+`SettingsService` 在构造时按上述顺序挑选第一个可写目录（仅对默认路径生效；显式目录或 `GVFG_DATA_DIR` 不参与回退），因此即使在 AppData 被锁定的环境中设置和启动日志也能工作。
 
 ## 测试策略
 

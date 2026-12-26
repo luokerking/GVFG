@@ -50,6 +50,7 @@ if (-not $SkipTests) {
 
 if ($Publish -or $Package) {
     $publishDirectory = Join-Path $root 'dist\GVFG'
+    if (Test-Path $publishDirectory) { Remove-Item -Recurse -Force $publishDirectory }
     $publishArgs = @(
         'publish', 'src\Gvfg.App\Gvfg.App.csproj',
         '--nologo', '-v', 'minimal', '-m:1',
@@ -57,8 +58,11 @@ if ($Publish -or $Package) {
         '-r', 'win-x64',
         '--self-contained', 'true',
         '-p:PublishSingleFile=true',
-        '-p:IncludeNativeLibrariesForSelfExtract=true',
-        '-p:EnableCompressionInSingleFile=true',
+        # Keep native libraries beside the exe. A fully self-extracting single file
+        # has to unpack to %TEMP% before any app code runs, which fails silently on
+        # locked-down or sandboxed Windows accounts where TEMP is not writable.
+        '-p:IncludeNativeLibrariesForSelfExtract=false',
+        '-p:EnableCompressionInSingleFile=false',
         '-p:DebugType=None',
         '-p:DebugSymbols=false',
         '-o', $publishDirectory
@@ -80,7 +84,7 @@ if ($Package) {
     if (Test-Path $releaseDirectory) { Remove-Item -Recurse -Force $releaseDirectory }
     New-Item -ItemType Directory -Force -Path $releaseDirectory | Out-Null
 
-    Copy-Item (Join-Path $root 'dist\GVFG\GVFG.exe') $releaseDirectory
+    Get-ChildItem (Join-Path $root 'dist\GVFG') -File | Copy-Item -Destination $releaseDirectory
     Copy-Item (Join-Path $root 'LICENSE') $releaseDirectory
     Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') $releaseDirectory
     Copy-Item (Join-Path $root 'packaging\QUICKSTART.txt') $releaseDirectory

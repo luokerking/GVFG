@@ -28,7 +28,7 @@ tools/make_icon.py      图标生成脚本
 ## 常用命令
 
 ```powershell
-# 完整流水线：恢复 + 构建 + 27 项测试 + 单文件发布 + zip
+# 完整流水线：恢复 + 构建 + 27 项测试 + 免解压便携目录发布 + zip
 .\build.cmd -Configuration Release -Publish -Package
 
 # 只构建并测试
@@ -52,7 +52,7 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 | --- | --- |
 | `-Configuration Debug\|Release` | 构建配置，默认 Release |
 | `-SkipTests` | 不运行测试（不建议在发布前使用） |
-| `-Publish` | 生成自包含单文件 `dist\GVFG\GVFG.exe` |
+| `-Publish` | 生成免解压的自包含便携目录 `dist\GVFG\`（`GVFG.exe` + 5 个原生 DLL） |
 | `-Package` | 同时压缩为 `dist\GVFG-v<版本>-win-x64.zip` 与 SHA-256 文件（隐含发布） |
 | `-RestoreSource <路径>` | 恢复与发布时只使用指定 NuGet 源（可离线） |
 | `-NoRestore` | 跳过恢复步骤（要求资产文件已就绪） |
@@ -63,13 +63,17 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 dotnet publish src/Gvfg.App/Gvfg.App.csproj `
   -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=false `
+  -p:EnableCompressionInSingleFile=false `
   -p:DebugType=None -p:DebugSymbols=false `
   -o dist/GVFG
 ```
 
-产物为单个 `GVFG.exe`（约 70 MB，zip 约 62 MB），自带 .NET 10 运行时与 WPF；目标机器不需要另装 .NET。第一次运行时会解压原生组件到临时目录，属正常现象。
+产物是**免临时解压**的便携目录：`GVFG.exe`（约 142 MB）加上 5 个原生 DLL（`PresentationNative_cor3.dll`、`wpfgfx_cor3.dll`、`D3DCompiler_47_cor3.dll`、`PenImc_cor3.dll`、`vcruntime140_cor3.dll`，合计约 149 MB）。自带 .NET 10 运行时与 WPF，目标机器不需要另装 .NET，启动时也不会向 `%TEMP%` 解压任何文件。
+
+> **不要改回 `IncludeNativeLibrariesForSelfExtract=true` + `EnableCompressionInSingleFile=true` 的完全自解压单文件模式。** 它会在运行任何应用代码之前把原生组件解压到默认 `%TEMP%`；在受限或沙箱化会话里 `%TEMP%` 不可写时，进程会静默退出（实测退出码 `-2147450721`），既没有窗口也没有 `gvfg.log`。v0.2.1 已因此改为原生 DLL 与 exe 同目录。发布 zip 时请复制整个 `dist\GVFG` 目录。
+
+`build.cmd -Publish -Package` 会自动处理这些：清理并重新生成 `dist\GVFG`，再打包所有运行文件、许可证、第三方说明与 `QUICKSTART.txt`。
 
 ## 测试
 
@@ -103,7 +107,8 @@ dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 
 - `GVFG_DATA_DIR` 环境变量：把设置与日志写到指定目录，便于隔离测试数据。
 - `GVFG_LOG_FILE` 环境变量：覆盖诊断日志路径。
-- 设置加载/保存失败不会崩溃；`SettingsService.LastError` 和 `gvfg.log` 中有错误信息。
+- 未设置 `GVFG_DATA_DIR` 时，`SettingsService` 会按顺序尝试 `%APPDATA%\GVFG`、`%LOCALAPPDATA%\GVFG`、`<exe 所在目录>\Data`、`%TEMP%\GVFG`，选择第一个可写目录；设置页「隐私与数据」会显示实际选中的目录。
+- 设置加载/保存失败不会崩溃；`SettingsService.LastError` 和 `gvfg.log` 中有错误信息（如果首选目录不可写，`gvfg.log` 也位于上面选中的回退目录）。
 - `AppLog` 位于 `src/Gvfg.App/Infrastructure/AppLog.cs`，记录启动、退出、未处理异常和热键/托盘初始化失败（`Debug.WriteLine`）。
 - 若从命令行验证启动，可将 stdout/stderr 重定向到文件；WPF 应用正常启动后主窗口应可见且进程保持运行。
 

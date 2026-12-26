@@ -26,6 +26,7 @@ coverage/
 
 # Convenience copy of the portable release placed at the repo root for local use
 /GVFG.exe
+/可直接运行/
 
 # OS noise
 Thumbs.db

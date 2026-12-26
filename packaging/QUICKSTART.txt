@@ -1,6 +1,9 @@
 GVFG - Get Voice For Game (Windows x64)
 ======================================
 
+解压 zip 后请保留整个文件夹：GVFG.exe 需要和同目录的 5 个原生 DLL
+放在一起。不要只复制 GVFG.exe，也不需要另装 .NET。
+
 1. 先安装一块虚拟声卡（推荐免费的 VB-CABLE）：
    https://vb-audio.com/Cable/
    安装完成后建议重启一次电脑。

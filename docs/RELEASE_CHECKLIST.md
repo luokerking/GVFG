@@ -6,9 +6,11 @@
 
 - [ ] `.\build.cmd -Configuration Release` 零警告、零错误
 - [ ] 27 项测试全部通过（`Tests: 27, passed: 27, failed: 0`）
-- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe`、`dist/GVFG-v0.2.0-win-x64.zip` 和 `.sha256`
+- [ ] `.\build.cmd -Configuration Release -Publish -Package` 生成 `dist/GVFG/GVFG.exe` + 5 个原生 DLL、`dist/GVFG-v0.2.1-win-x64.zip` 和 `.sha256`
 - [ ] 在干净的 Windows 10/11 x64 机器或 VM 上，未安装 .NET 10 也能启动发布的 `GVFG.exe`
-- [ ] 发布包只包含预期文件（`GVFG.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`QUICKSTART.txt`），无 `.pdb`、测试数据或本机路径
+- [ ] 发布包只包含预期文件（`GVFG.exe`、5 个原生 DLL、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`QUICKSTART.txt`），无 `.pdb`、测试数据、`Data` 目录或本机路径
+- [ ] 在默认 `%TEMP%` **不可写**的受限会话中，直接双击解压后的 `GVFG.exe` 仍能显示主窗口（不再解压到临时目录）；正常桌面会话另测一次
+- [ ] `%APPDATA%` 不可写时，设置与日志回退到 `Data`（或 LocalAppData/临时目录），设置页显示实际目录且下次启动能恢复
 - [ ] `SHA-256` 与发布说明一致，压缩包可完整解压
 - [ ] GitHub Actions CI 通过（Windows runner）
 

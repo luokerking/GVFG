@@ -14,7 +14,7 @@ FPS in-game voice chat normally accepts only a recording device, while apps like
 
 There are no accounts, channels, cloud services, or network audio uploads. Everything runs locally.
 
-> **Status:** v0.2.0 requires a separately installed virtual audio cable (VB-CABLE recommended) and adds **per-application process-tree capture** on Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
+> **Status:** v0.2.1 requires a separately installed virtual audio cable (VB-CABLE recommended) and adds **per-application process-tree capture** on Windows 10 2004+. A bundled open-source driver, a built-in soundboard, customizable hotkeys, and more are on the [roadmap](ROADMAP.md).
 
 ## Features
 
@@ -31,7 +31,7 @@ There are no accounts, channels, cloud services, or network audio uploads. Every
 ## Quick start
 
 1. Install [VB-CABLE](https://vb-audio.com/Cable/). It exposes `CABLE Input` (playback) and `CABLE Output` (recording).
-2. Download the portable x64 zip from Releases, unzip it, and run `GVFG.exe`.
+2. Download the portable x64 zip from Releases, extract the **whole folder**, then run `GVFG.exe`. Keep the five native DLLs that ship beside it in the same folder; the folder needs no .NET install and does not unpack to `%TEMP%` at startup.
 3. In GVFG, set **Virtual microphone** output to `CABLE Input`.
 4. Under **System audio**, keep **Capture scope** on **Application · Recommended** and choose the music/video app you want your teammates to hear, or choose **Whole playback device**. Enable the System audio switch, pick a voice, and press **Start broadcast**.
 5. In your game, select `CABLE Output` as the voice input microphone.
@@ -50,7 +50,7 @@ Requirements: Windows 10/11 x64 and the [.NET 10 SDK](https://dotnet.microsoft.c
 .\build.cmd -Configuration Release -Publish -Package
 ```
 
-The script restores, builds, runs the 27 deterministic audio/DSP tests, publishes a self-contained single-file exe, and creates a release zip. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
+The script restores, builds, runs the 27 deterministic audio/DSP tests, publishes a self-contained folder (exe + five native DLLs, no `%TEMP%` extraction at startup), and creates a release zip. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
 
 ## Known limitations
 

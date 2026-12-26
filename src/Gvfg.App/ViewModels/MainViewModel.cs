@@ -173,9 +173,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string CycleShortcutLabel => GlobalHotkeyService.CycleShortcutLabel;
 
-    public string FooterVersionText => "v0.2.0 · MIT";
+    public string FooterVersionText => "v0.2.1 · MIT";
 
-    public string AppVersionText => "0.2.0";
+    public string AppVersionText => "0.2.1";
 
     public string SettingsLocationText => _settingsService.DirectoryPath;
 
