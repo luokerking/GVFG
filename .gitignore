@@ -24,6 +24,9 @@ coverage/
 *.log
 *.pid
 
+# Convenience copy of the portable release placed at the repo root for local use
+/GVFG.exe
+
 # OS noise
 Thumbs.db
 Desktop.ini
