@@ -26,17 +26,17 @@ jobs:
       - name: Unit tests
         run: dotnet tests/Gvfg.Core.Tests/bin/Release/net10.0-windows/Gvfg.Core.Tests.dll
 
-      - name: Publish portable executable
+      - name: Publish portable folder
         run: >
           dotnet publish src/Gvfg.App/Gvfg.App.csproj -c Release -r win-x64
           --self-contained true -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=false
+          -p:EnableCompressionInSingleFile=false
           -p:DebugType=None -p:DebugSymbols=false -o dist/GVFG
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: GVFG-win-x64
-          path: dist/GVFG/GVFG.exe
+          path: dist/GVFG/*
           if-no-files-found: error
