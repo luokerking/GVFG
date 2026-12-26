@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using Gvfg.App.Infrastructure;
 using Gvfg.App.Services;
 using Gvfg.App.ViewModels;
 using Gvfg.Audio;
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             System.Diagnostics.Debug.WriteLine("Hotkey setup failed: " + exception);
+            AppLog.Error("Hotkey setup failed.", exception);
         }
 
         try
@@ -55,6 +57,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             System.Diagnostics.Debug.WriteLine("Tray setup failed: " + exception);
+            AppLog.Error("Tray setup failed.", exception);
         }
     }
 
@@ -110,6 +113,23 @@ public partial class MainWindow : Window
         Topmost = true;
         Topmost = false;
         Focus();
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            SetForegroundWindow(handle);
+        }
+    }
+
+    /// <summary>Called by the primary App instance when another copy of GVFG is launched.</summary>
+    public void ShowFromExternalActivation()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(ShowFromExternalActivation));
+            return;
+        }
+
+        ShowWindowFromTray();
     }
 
     private void ExitFromTray()
@@ -143,4 +163,7 @@ public partial class MainWindow : Window
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }

@@ -1,6 +1,8 @@
 using System.Drawing;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Gvfg.App.Infrastructure;
 using Gvfg.Audio;
 using Forms = System.Windows.Forms;
 
@@ -37,7 +39,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exitItem);
 
-        Icon? extracted = TryExtractIcon();
+        Icon? extracted = TryLoadResourceIcon() ?? TryExtractIcon();
         _ownsIcon = extracted is not null;
         _icon = extracted ?? SystemIcons.Application;
 
@@ -50,6 +52,7 @@ public sealed class TrayIconService : IDisposable
         };
         _notifyIcon.DoubleClick += (_, _) => OnUi(showWindow);
         _notifyIcon.BalloonTipClicked += (_, _) => OnUi(showWindow);
+        AppLog.Info($"Tray icon installed (visible={_notifyIcon.Visible}).");
     }
 
     public void UpdateEngineState(bool isRunning)
@@ -68,6 +71,11 @@ public sealed class TrayIconService : IDisposable
         if (_disposed || _balloonShown)
         {
             return;
+        }
+
+        if (!_notifyIcon.Visible)
+        {
+            _notifyIcon.Visible = true;
         }
 
         _balloonShown = true;
@@ -100,6 +108,26 @@ public sealed class TrayIconService : IDisposable
         {
             string? processPath = Environment.ProcessPath;
             return string.IsNullOrWhiteSpace(processPath) ? null : Icon.ExtractAssociatedIcon(processPath);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Icon? TryLoadResourceIcon()
+    {
+        try
+        {
+            var resource = Application.GetResourceStream(
+                new Uri("pack://application:,,,/GVFG;component/Assets/gvfg.ico"));
+            if (resource?.Stream is null)
+            {
+                return null;
+            }
+
+            using Stream stream = resource.Stream;
+            return new Icon(stream);
         }
         catch
         {

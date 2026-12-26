@@ -1,6 +1,6 @@
 # GVFG 架构设计
 
-本文记录 v0.3.2 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
+本文记录 v0.3.3 的设计决策，帮助贡献者快速理解代码，也为后续加入内置素材、音效板与自研虚拟声卡留好扩展点。
 
 ## 目标与非目标
 
@@ -176,6 +176,8 @@ stateDiagram-v2
 - **全局热键**：`GlobalHotkeyService` 用 `RegisterHotKey`（`MOD_CONTROL|MOD_ALT|MOD_NOREPEAT`）注册 `Ctrl+Alt+M` / `Ctrl+Alt+V`，`HwndSource` 钩子接收 `WM_HOTKEY`。`SetEnabled` 返回是否二者都注册成功，状态文字会区分哪个快捷键被占用。快捷键在设置页可关闭。
 - **托盘**：`TrayIconService` 包装 WinForms `NotifyIcon`；关闭窗口默认 `Hide()`，广播继续；托盘菜单提供显示、启停、切换音色、退出；气泡提示只显示一次。窗口/应用退出时由 `MainWindow.Closed` 和 `App.OnExit` 负责保存设置与释放资源。
 - **窗口**：无边框 `WindowChrome`（自绘标题栏/窗口按钮）+ DWM 暗色/圆角属性；`WindowStyle=None`、`ResizeMode=CanResize`。
+- **单实例**：`App.OnStartup` 在创建 `MainViewModel` 之前用 `Local\\GVFG.SingleInstance.v1` 命名 `Mutex` 判断主实例；主实例创建 `Local\\GVFG.Activate.v1` 自动重置事件并在窗口显示后启动后台监听线程。后续启动的副本不创建窗口/引擎，调用 `AllowSetForegroundWindow`、给事件发信号后立即退出（退出码 0）。主实例收到信号后通过 Dispatcher 调用 `MainWindow.ShowFromExternalActivation()`：恢复显示（含隐藏到托盘/最小化的情况）、置前并 `SetForegroundWindow`。`App.OnExit` 释放互斥体与事件。该机制按 Windows 会话隔离（`Local\\`），不阻止其他用户会话各自的实例。
+- **托盘**：`TrayIconService` 使用 WinForms `NotifyIcon`，图标优先从内嵌资源 `Assets/gvfg.ico` 加载；上下文菜单含「显示 GVFG」「开始广播/停止广播」「切换下一种音色」「退出 GVFG」。关闭窗口默认隐藏到托盘；右键「退出 GVFG」设置 `_allowClose` 后关闭主窗口，由 `OnExit` 释放引擎、热键和托盘。托盘创建失败/成功会写入 `gvfg.log`；UI QA 通过反射核对 `NotifyIcon.Visible` 与菜单项。
 - **界面结构**：
   - `MainWindow.xaml`：侧栏、标题栏、五个叠加页面（`CurrentPageKey` + `PageVisibility` 转换器切换）、Toast、隐私标记。侧栏只绑定 `SidebarNavItems`（开始 / 变声工坊 / 设置）；`NavItems` 还包含可从首页按钮进入的「高级调音」与「使用指南」。
   - 视图：`HomeView`（默认的「开始」一键开播首页，单一主按钮与两个来源开关）、`DashboardView`（高级调音，保留全部细调能力）、`VoiceLabView`（变声工坊）、`GuideView`（使用指南）、`SettingsView`（设置）。
@@ -210,7 +212,7 @@ v0.2.0 曾使用完全自解压单文件（`IncludeNativeLibrariesForSelfExtract
   - 20 / 30 / 60 ms 输出档位均能启动；
   - Process Loopback：只捕获选中测试音进程；第二个独立应用（880 Hz）同时播放时系统电平不增加；杀死目标进程后电平归零、引擎仍为 Running、另一个应用不受影响；
   - 不存在的输出设备/缺少应用时干净失败。
-- **开发期 UI QA**：在真实显示的窗口内进行 81 项检查（首页默认进入与首次自动配置、侧栏精简、主按钮绑定、控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化、**运行时深浅主题切换与恢复、主题持久化、返回首页**，以及模拟「运行中安装虚拟声卡→自动发现→自动配置→可立即开播」）；UI QA 会直接读取真实窗口元素的前景色并在切到浅色后截屏核对。离屏渲染覆盖新首页、调音台、变声、指南、设置与首次启动的深/浅色页面（1380×880、1380×720、1120 高），并检查 WPF 绑定警告为零。本地工具脚本不提交。
+- **开发期 UI QA**：在真实显示的窗口内进行 85 项检查（首页默认进入与首次自动配置、侧栏精简、主按钮绑定、控件绑定、ComboBox 弹层宽度、滑块、开关、预设按钮/命令、捕获范围切换、应用选择、设置持久化、**运行时深浅主题切换与恢复、主题持久化、返回首页、托盘服务与菜单**，以及模拟「运行中安装虚拟声卡→自动发现→自动配置→可立即开播」）；UI QA 会直接读取真实窗口元素的前景色并在切到浅色后截屏核对。另做真实多进程测试：关闭到托盘后再启动，新进程退出码 0 且只保留 1 个 GVFG，原窗口恢复；第三次启动同样只保留 1 个。离屏渲染覆盖新首页、调音台、变声、指南、设置与首次启动的深/浅色页面（1380×880、1380×720、1120 高），并检查 WPF 绑定警告为零。本地工具脚本不提交。
 
 ## 扩展指南
 
